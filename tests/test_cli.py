@@ -142,6 +142,12 @@ def test_cli_can_write_audit_log(tmp_path, capsys):
     assert descriptor_events
     assert descriptor_events[0]["schema"] == "iterexa.audit"
     assert descriptor_events[0]["version"] == 1
+    assert descriptor_events[0]["common_required_fields"] == ["type", "audit_schema_version"]
+    assert descriptor_events[0]["task_scoped_required_fields"] == ["task_id"]
+    assert descriptor_events[0]["verification_telemetry_fields"] == [
+        "acceptance_attempts_total",
+        "acceptance_backoff_seconds_total",
+    ]
     verification_events = [event for event in events if event.get("type") == "verification"]
     assert verification_events
     assert "acceptance_attempts_total" in verification_events[0]

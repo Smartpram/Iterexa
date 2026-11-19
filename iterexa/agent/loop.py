@@ -2,7 +2,7 @@ from collections.abc import Callable
 from time import monotonic
 
 from iterexa.agent.state import AgentState
-from iterexa.observability.schema import AUDIT_SCHEMA_VERSION
+from iterexa.observability.schema import AUDIT_SCHEMA_VERSION, build_audit_schema_descriptor
 from iterexa.tools.policy import PolicyViolation, validate_action
 
 
@@ -27,13 +27,7 @@ def run_loop(
             payload.setdefault("audit_schema_version", AUDIT_SCHEMA_VERSION)
             emit_event(payload)
 
-    _emit(
-        {
-            "type": "audit_schema_descriptor",
-            "schema": "iterexa.audit",
-            "version": AUDIT_SCHEMA_VERSION,
-        }
-    )
+    _emit(build_audit_schema_descriptor())
 
     _emit({"type": "task_started", "task_id": state.task_id, "max_steps": int(task.get("max_steps", 80))})
 

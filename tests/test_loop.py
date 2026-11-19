@@ -178,4 +178,10 @@ def test_loop_emits_audit_schema_descriptor_event_first():
     assert events[0]["type"] == "audit_schema_descriptor"
     assert events[0]["schema"] == "iterexa.audit"
     assert events[0]["version"] == 1
+    assert events[0]["common_required_fields"] == ["type", "audit_schema_version"]
+    assert events[0]["task_scoped_required_fields"] == ["task_id"]
+    assert events[0]["verification_telemetry_fields"] == [
+        "acceptance_attempts_total",
+        "acceptance_backoff_seconds_total",
+    ]
     assert events[0]["audit_schema_version"] == 1

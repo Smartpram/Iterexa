@@ -1,6 +1,6 @@
 from collections.abc import Callable
 
-from iterexa.observability.schema import AUDIT_SCHEMA_VERSION
+from iterexa.observability.schema import AUDIT_SCHEMA_VERSION, build_audit_schema_descriptor
 
 
 class TaskOrchestrator:
@@ -30,13 +30,7 @@ class TaskOrchestrator:
         last_result: dict | None = None
         task_id = task_payload.get("task", {}).get("task_id") or task_payload.get("task_id") or "unknown-task"
 
-        self._emit(
-            {
-                "type": "audit_schema_descriptor",
-                "schema": "iterexa.audit",
-                "version": self.audit_schema_version,
-            }
-        )
+        self._emit(build_audit_schema_descriptor())
 
         self._emit({"type": "orchestration_started", "task_id": task_id, "max_retries": self.max_retries})
 
