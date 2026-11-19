@@ -79,16 +79,26 @@ class ToolDispatcher:
             commands = (task or {}).get("acceptance_commands", [])
             if not commands:
                 return {"status": "error", "message": "no acceptance_commands configured"}
+            timeout = min(max(int((task or {}).get("acceptance_command_timeout_seconds", 300)), 1), 1800)
             last = {"status": "ok", "exit_code": 0, "stdout": "", "stderr": ""}
             for command in commands:
-                completed = subprocess.run(
-                    command,
-                    cwd=self.repo.root,
-                    check=False,
-                    shell=True,
-                    capture_output=True,
-                    text=True,
-                )
+                try:
+                    completed = subprocess.run(
+                        command,
+                        cwd=self.repo.root,
+                        check=False,
+                        shell=True,
+                        capture_output=True,
+                        text=True,
+                        timeout=timeout,
+                    )
+                except subprocess.TimeoutExpired:
+                    return {
+                        "status": "error",
+                        "exit_code": 124,
+                        "stdout": "",
+                        "stderr": f"acceptance command timed out after {timeout}s",
+                    }
                 last = {
                     "status": "ok" if completed.returncode == 0 else "error",
                     "exit_code": completed.returncode,

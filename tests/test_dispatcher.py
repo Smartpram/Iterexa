@@ -1,3 +1,5 @@
+import pytest
+
 from iterexa.tools.dispatcher import ToolDispatcher
 
 
@@ -92,3 +94,47 @@ def test_dispatcher_apply_patch_routes_with_hash_precondition(tmp_path):
 
     assert result["status"] == "ok"
     assert "x = 2" in path.read_text(encoding="utf-8")
+
+
+def test_dispatcher_test_run_uses_acceptance_timeout(monkeypatch, tmp_path):
+    dispatcher = ToolDispatcher(str(tmp_path))
+    observed = {"timeout": None}
+
+    class _Completed:
+        returncode = 0
+        stdout = "ok"
+        stderr = ""
+
+    def _fake_run(*args, **kwargs):
+        observed["timeout"] = kwargs.get("timeout")
+        return _Completed()
+
+    monkeypatch.setattr("iterexa.tools.dispatcher.subprocess.run", _fake_run)
+
+    result = dispatcher.execute(
+        {"tool": "test.run", "arguments": {}},
+        {"acceptance_commands": ["pytest -q"], "acceptance_command_timeout_seconds": 9},
+    )
+
+    assert result["status"] == "ok"
+    assert observed["timeout"] == 9
+
+
+def test_dispatcher_test_run_returns_timeout_error(monkeypatch, tmp_path):
+    dispatcher = ToolDispatcher(str(tmp_path))
+
+    def _fake_run(*args, **kwargs):
+        import subprocess
+
+        raise subprocess.TimeoutExpired(cmd="pytest -q", timeout=2)
+
+    monkeypatch.setattr("iterexa.tools.dispatcher.subprocess.run", _fake_run)
+
+    result = dispatcher.execute(
+        {"tool": "test.run", "arguments": {}},
+        {"acceptance_commands": ["pytest -q"], "acceptance_command_timeout_seconds": 2},
+    )
+
+    assert result["status"] == "error"
+    assert result["exit_code"] == 124
+    assert "timed out" in result["stderr"]

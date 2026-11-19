@@ -106,6 +106,7 @@ def test_run_task_in_sandbox_records_trajectory_and_cleans_up(tmp_path):
         "repository_url": "https://github.com/example/project.git",
         "base_commit": "abc123",
         "acceptance_commands": ["pytest -q"],
+        "acceptance_command_timeout_seconds": 17,
         "max_steps": 3,
     }
 
@@ -131,6 +132,9 @@ def test_run_task_in_sandbox_records_trajectory_and_cleans_up(tmp_path):
     assert result["bundle"]["verification"]["accepted"] is True
     assert result["bundle"]["patch"]["files_changed_estimate"] == 1
     assert result["bundle"]["metrics"]["steps"] >= 1
+    shell_calls = [action for _, action in sandbox.events if action["tool"] == "shell.exec"]
+    assert shell_calls
+    assert shell_calls[0]["arguments"]["timeout"] == 17
     trajectory = json.loads((tmp_path / "traces" / "task-runtime-sandbox.json").read_text(encoding="utf-8"))
     assert trajectory["status"] == "accepted"
 

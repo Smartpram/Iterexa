@@ -10,6 +10,7 @@
   "acceptance_commands": [
     "pytest -q"
   ],
+  "acceptance_command_timeout_seconds": 300,
   "max_steps": 10,
   "max_wall_seconds": 600,
   "network_policy": "deny"

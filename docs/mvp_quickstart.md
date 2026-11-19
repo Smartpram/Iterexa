@@ -20,3 +20,4 @@ Notes:
 - `--repo` is required for local mode tool execution.
 - Sandbox mode ignores `--repo` and runs actions inside the sandbox.
 - The command prints JSON with `status` and `trajectory_path`.
+- Set `acceptance_command_timeout_seconds` in the task JSON to cap each acceptance command runtime.

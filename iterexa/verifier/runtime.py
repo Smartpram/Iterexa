@@ -40,6 +40,8 @@ def verify_in_sandbox(sandbox, sandbox_id: str, task: dict) -> VerificationRepor
             details="at least one acceptance command is required",
         )
 
+    timeout_seconds = min(max(int(task.get("acceptance_command_timeout_seconds", 300)), 1), 1800)
+
     for command in task["acceptance_commands"]:
         observation = sandbox.execute(
             sandbox_id,
@@ -47,7 +49,7 @@ def verify_in_sandbox(sandbox, sandbox_id: str, task: dict) -> VerificationRepor
                 "tool": "shell.exec",
                 "arguments": {
                     "argv": ["/bin/sh", "-lc", command],
-                    "timeout": task.get("max_wall_seconds", 1800),
+                    "timeout": timeout_seconds,
                 },
             },
         )

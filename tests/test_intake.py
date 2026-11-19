@@ -71,3 +71,30 @@ def test_intake_rejects_credentialed_repository_url():
                 "base_commit": "abc123",
             }
         )
+
+
+def test_intake_rejects_non_positive_acceptance_timeout():
+    with pytest.raises(ValueError, match="acceptance_command_timeout_seconds must be positive"):
+        validate_task_payload(
+            {
+                "task_id": "task-6",
+                "issue_text": "Fix parser",
+                "repository_url": "https://github.com/example/project.git",
+                "base_commit": "abc123",
+                "acceptance_command_timeout_seconds": 0,
+            }
+        )
+
+
+def test_intake_rejects_acceptance_timeout_above_wall_budget():
+    with pytest.raises(ValueError, match="acceptance_command_timeout_seconds must be <= max_wall_seconds"):
+        validate_task_payload(
+            {
+                "task_id": "task-7",
+                "issue_text": "Fix parser",
+                "repository_url": "https://github.com/example/project.git",
+                "base_commit": "abc123",
+                "max_wall_seconds": 10,
+                "acceptance_command_timeout_seconds": 11,
+            }
+        )
