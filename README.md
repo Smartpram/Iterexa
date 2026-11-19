@@ -19,11 +19,14 @@ This workspace currently provides the runnable MVP runtime foundation:
 # Build the sandbox image
 docker build -t iterexa-dev-sandbox:latest -f iterexa/sandbox/images/Dockerfile .
 
-# Run the local smoke task
+# Run a local acceptance task
 .\.venv\Scripts\python.exe -m iterexa --task tasks/sample_task.json --repo . --trajectory-root .trajectories
 
 # Run with audit, manifest, retries, and strict gates
 .\.venv\Scripts\python.exe -m iterexa --task tasks/sample_task.json --repo . --max-retries 1 --audit-log .audit/events.jsonl --write-manifest --manifest-root .model_registry --require-gates-pass
+
+# Validate an audit JSONL file against descriptor metadata
+.\.venv\Scripts\python.exe -m iterexa --validate-audit-log .audit/events.jsonl
 
 # Run tests
 .\.venv\Scripts\python.exe -m pytest
