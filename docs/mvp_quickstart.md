@@ -21,3 +21,4 @@ Notes:
 - Sandbox mode ignores `--repo` and runs actions inside the sandbox.
 - The command prints JSON with `status` and `trajectory_path`.
 - Set `acceptance_command_timeout_seconds` in the task JSON to cap each acceptance command runtime.
+- Set `acceptance_command_retries` in the task JSON to retry flaky acceptance command failures.

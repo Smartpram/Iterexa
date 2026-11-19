@@ -41,24 +41,28 @@ def verify_in_sandbox(sandbox, sandbox_id: str, task: dict) -> VerificationRepor
         )
 
     timeout_seconds = min(max(int(task.get("acceptance_command_timeout_seconds", 300)), 1), 1800)
+    retries = min(max(int(task.get("acceptance_command_retries", 0)), 0), 10)
 
     for command in task["acceptance_commands"]:
-        observation = sandbox.execute(
-            sandbox_id,
-            {
-                "tool": "shell.exec",
-                "arguments": {
-                    "argv": ["/bin/sh", "-lc", command],
-                    "timeout": timeout_seconds,
+        for attempt in range(1, retries + 2):
+            observation = sandbox.execute(
+                sandbox_id,
+                {
+                    "tool": "shell.exec",
+                    "arguments": {
+                        "argv": ["/bin/sh", "-lc", command],
+                        "timeout": timeout_seconds,
+                    },
                 },
-            },
-        )
-        if observation.get("status") != "ok":
-            return VerificationReport(
-                accepted=False,
-                patch_valid=False,
-                details=f"acceptance failed: {command}",
             )
+            if observation.get("status") == "ok":
+                break
+            if attempt == retries + 1:
+                return VerificationReport(
+                    accepted=False,
+                    patch_valid=False,
+                    details=f"acceptance failed after {attempt} attempt(s): {command}",
+                )
 
     snapshot = sandbox.snapshot(sandbox_id)
     patch_valid = bool(snapshot.get("unified_diff"))

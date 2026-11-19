@@ -11,6 +11,7 @@
     "pytest -q"
   ],
   "acceptance_command_timeout_seconds": 300,
+  "acceptance_command_retries": 1,
   "max_steps": 10,
   "max_wall_seconds": 600,
   "network_policy": "deny"

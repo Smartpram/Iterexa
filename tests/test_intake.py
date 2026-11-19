@@ -98,3 +98,16 @@ def test_intake_rejects_acceptance_timeout_above_wall_budget():
                 "acceptance_command_timeout_seconds": 11,
             }
         )
+
+
+def test_intake_rejects_negative_acceptance_retries():
+    with pytest.raises(ValueError, match="acceptance_command_retries must be non-negative"):
+        validate_task_payload(
+            {
+                "task_id": "task-8",
+                "issue_text": "Fix parser",
+                "repository_url": "https://github.com/example/project.git",
+                "base_commit": "abc123",
+                "acceptance_command_retries": -1,
+            }
+        )

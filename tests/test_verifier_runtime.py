@@ -1,4 +1,4 @@
-from iterexa.verifier.runtime import verify_in_repository
+from iterexa.verifier.runtime import verify_in_repository, verify_in_sandbox
 
 
 class _FakeDispatcher:
@@ -9,6 +9,22 @@ class _FakeDispatcher:
     def execute(self, action: dict, task: dict | None = None) -> dict:
         self.calls.append((action, task))
         return self.observation
+
+
+class _FakeSandbox:
+    def __init__(self, observations: list[dict], unified_diff: str = "diff --git a/x b/x\n"):
+        self.observations = observations
+        self.unified_diff = unified_diff
+        self.execute_calls = []
+
+    def execute(self, sandbox_id: str, action: dict) -> dict:
+        self.execute_calls.append((sandbox_id, action))
+        if self.observations:
+            return self.observations.pop(0)
+        return {"status": "error"}
+
+    def snapshot(self, sandbox_id: str) -> dict:
+        return {"unified_diff": self.unified_diff}
 
 
 def test_verify_in_repository_requires_acceptance_commands():
@@ -44,3 +60,35 @@ def test_verify_in_repository_returns_rejected_on_failure():
     assert report.accepted is False
     assert report.patch_valid is False
     assert "exit_code=1" in report.details
+
+
+def test_verify_in_sandbox_retries_and_succeeds():
+    sandbox = _FakeSandbox(observations=[{"status": "error"}, {"status": "ok"}])
+    task = {
+        "task_id": "t4",
+        "acceptance_commands": ["pytest -q"],
+        "acceptance_command_timeout_seconds": 11,
+        "acceptance_command_retries": 1,
+    }
+
+    report = verify_in_sandbox(sandbox, "sandbox-1", task)
+
+    assert report.accepted is True
+    assert report.patch_valid is True
+    assert len(sandbox.execute_calls) == 2
+    assert sandbox.execute_calls[0][1]["arguments"]["timeout"] == 11
+
+
+def test_verify_in_sandbox_fails_after_retries_exhausted():
+    sandbox = _FakeSandbox(observations=[{"status": "error"}, {"status": "error"}, {"status": "error"}])
+    task = {
+        "task_id": "t5",
+        "acceptance_commands": ["pytest -q"],
+        "acceptance_command_retries": 2,
+    }
+
+    report = verify_in_sandbox(sandbox, "sandbox-1", task)
+
+    assert report.accepted is False
+    assert report.patch_valid is False
+    assert "after 3 attempt(s)" in report.details

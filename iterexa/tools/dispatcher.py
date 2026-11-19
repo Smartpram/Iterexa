@@ -80,33 +80,41 @@ class ToolDispatcher:
             if not commands:
                 return {"status": "error", "message": "no acceptance_commands configured"}
             timeout = min(max(int((task or {}).get("acceptance_command_timeout_seconds", 300)), 1), 1800)
+            retries = min(max(int((task or {}).get("acceptance_command_retries", 0)), 0), 10)
             last = {"status": "ok", "exit_code": 0, "stdout": "", "stderr": ""}
             for command in commands:
-                try:
-                    completed = subprocess.run(
-                        command,
-                        cwd=self.repo.root,
-                        check=False,
-                        shell=True,
-                        capture_output=True,
-                        text=True,
-                        timeout=timeout,
-                    )
-                except subprocess.TimeoutExpired:
-                    return {
-                        "status": "error",
-                        "exit_code": 124,
-                        "stdout": "",
-                        "stderr": f"acceptance command timed out after {timeout}s",
-                    }
-                last = {
-                    "status": "ok" if completed.returncode == 0 else "error",
-                    "exit_code": completed.returncode,
-                    "stdout": completed.stdout[-100_000:],
-                    "stderr": completed.stderr[-100_000:],
-                }
-                if last["status"] != "ok":
-                    return last
+                for attempt in range(1, retries + 2):
+                    try:
+                        completed = subprocess.run(
+                            command,
+                            cwd=self.repo.root,
+                            check=False,
+                            shell=True,
+                            capture_output=True,
+                            text=True,
+                            timeout=timeout,
+                        )
+                        last = {
+                            "status": "ok" if completed.returncode == 0 else "error",
+                            "exit_code": completed.returncode,
+                            "stdout": completed.stdout[-100_000:],
+                            "stderr": completed.stderr[-100_000:],
+                            "attempt": attempt,
+                        }
+                    except subprocess.TimeoutExpired:
+                        last = {
+                            "status": "error",
+                            "exit_code": 124,
+                            "stdout": "",
+                            "stderr": f"acceptance command timed out after {timeout}s",
+                            "attempt": attempt,
+                        }
+
+                    if last["status"] == "ok":
+                        break
+
+                    if attempt == retries + 1:
+                        return last
             return last
 
         return {"status": "unsupported", "tool": tool}

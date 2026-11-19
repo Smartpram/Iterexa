@@ -15,3 +15,4 @@ def test_task_serialization_preserves_policy():
 
     assert serialized["network_policy"] == "deny"
     assert serialized["base_commit"] == "abc123"
+    assert serialized["acceptance_command_retries"] == 0

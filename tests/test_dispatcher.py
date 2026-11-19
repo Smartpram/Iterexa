@@ -138,3 +138,67 @@ def test_dispatcher_test_run_returns_timeout_error(monkeypatch, tmp_path):
     assert result["status"] == "error"
     assert result["exit_code"] == 124
     assert "timed out" in result["stderr"]
+
+
+def test_dispatcher_test_run_retries_until_success(monkeypatch, tmp_path):
+    dispatcher = ToolDispatcher(str(tmp_path))
+    calls = {"count": 0}
+
+    class _Failed:
+        returncode = 1
+        stdout = ""
+        stderr = "failed"
+
+    class _Success:
+        returncode = 0
+        stdout = "ok"
+        stderr = ""
+
+    def _fake_run(*args, **kwargs):
+        calls["count"] += 1
+        if calls["count"] == 1:
+            return _Failed()
+        return _Success()
+
+    monkeypatch.setattr("iterexa.tools.dispatcher.subprocess.run", _fake_run)
+
+    result = dispatcher.execute(
+        {"tool": "test.run", "arguments": {}},
+        {
+            "acceptance_commands": ["pytest -q"],
+            "acceptance_command_timeout_seconds": 5,
+            "acceptance_command_retries": 1,
+        },
+    )
+
+    assert result["status"] == "ok"
+    assert calls["count"] == 2
+
+
+def test_dispatcher_test_run_fails_after_retries_exhausted(monkeypatch, tmp_path):
+    dispatcher = ToolDispatcher(str(tmp_path))
+    calls = {"count": 0}
+
+    class _Failed:
+        returncode = 1
+        stdout = ""
+        stderr = "failed"
+
+    def _fake_run(*args, **kwargs):
+        calls["count"] += 1
+        return _Failed()
+
+    monkeypatch.setattr("iterexa.tools.dispatcher.subprocess.run", _fake_run)
+
+    result = dispatcher.execute(
+        {"tool": "test.run", "arguments": {}},
+        {
+            "acceptance_commands": ["pytest -q"],
+            "acceptance_command_timeout_seconds": 5,
+            "acceptance_command_retries": 2,
+        },
+    )
+
+    assert result["status"] == "error"
+    assert result["exit_code"] == 1
+    assert calls["count"] == 3
