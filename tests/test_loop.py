@@ -159,3 +159,23 @@ def test_loop_emits_verification_telemetry_fields():
     assert verification_events
     assert verification_events[0]["acceptance_attempts_total"] == 4
     assert verification_events[0]["acceptance_backoff_seconds_total"] == 9
+
+
+def test_loop_emits_audit_schema_descriptor_event_first():
+    task = {"task_id": "task-9", "issue_text": "Fix parser", "max_steps": 1}
+    events = []
+
+    result = run_loop(
+        task,
+        model_generate=lambda _: {"tool": "task.finish", "arguments": {}},
+        sandbox_execute=lambda action: {"status": "ok"},
+        verify=lambda: VerificationReport(accepted=True, patch_valid=True),
+        emit_event=events.append,
+    )
+
+    assert result["status"] == "accepted"
+    assert events
+    assert events[0]["type"] == "audit_schema_descriptor"
+    assert events[0]["schema"] == "iterexa.audit"
+    assert events[0]["version"] == 1
+    assert events[0]["audit_schema_version"] == 1

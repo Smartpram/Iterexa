@@ -138,6 +138,10 @@ def test_cli_can_write_audit_log(tmp_path, capsys):
     lines = audit_path.read_text(encoding="utf-8").strip().splitlines()
     assert lines
     events = [json.loads(line) for line in lines]
+    descriptor_events = [event for event in events if event.get("type") == "audit_schema_descriptor"]
+    assert descriptor_events
+    assert descriptor_events[0]["schema"] == "iterexa.audit"
+    assert descriptor_events[0]["version"] == 1
     verification_events = [event for event in events if event.get("type") == "verification"]
     assert verification_events
     assert "acceptance_attempts_total" in verification_events[0]

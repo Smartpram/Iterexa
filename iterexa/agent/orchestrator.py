@@ -30,6 +30,14 @@ class TaskOrchestrator:
         last_result: dict | None = None
         task_id = task_payload.get("task", {}).get("task_id") or task_payload.get("task_id") or "unknown-task"
 
+        self._emit(
+            {
+                "type": "audit_schema_descriptor",
+                "schema": "iterexa.audit",
+                "version": self.audit_schema_version,
+            }
+        )
+
         self._emit({"type": "orchestration_started", "task_id": task_id, "max_retries": self.max_retries})
 
         while attempts <= self.max_retries:

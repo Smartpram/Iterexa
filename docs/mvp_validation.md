@@ -54,6 +54,7 @@ To force legacy smoke verification instead of executing `acceptance_commands`, a
 - Verification telemetry includes acceptance attempts and cumulative retry backoff seconds
 - Verification audit events expose `acceptance_attempts_total` and `acceptance_backoff_seconds_total`
 - Every audit event includes `audit_schema_version` for parser compatibility
+- Stream includes `audit_schema_descriptor` event declaring schema name and version
 
 ## Timeout tuning
 

@@ -27,6 +27,14 @@ def run_loop(
             payload.setdefault("audit_schema_version", AUDIT_SCHEMA_VERSION)
             emit_event(payload)
 
+    _emit(
+        {
+            "type": "audit_schema_descriptor",
+            "schema": "iterexa.audit",
+            "version": AUDIT_SCHEMA_VERSION,
+        }
+    )
+
     _emit({"type": "task_started", "task_id": state.task_id, "max_steps": int(task.get("max_steps", 80))})
 
     final_status = "budget_exhausted"
