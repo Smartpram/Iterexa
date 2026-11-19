@@ -9,6 +9,7 @@ This workspace currently provides the runnable MVP runtime foundation:
 - Verifier-gated task completion
 - OpenAI-compatible model-provider adapter
 - Trajectory, JSONL audit, and model manifest outputs
+- Strict audit-log validation mode for task runs
 - Task retries and wall-clock budgets
 - Acceptance retry telemetry (attempts and cumulative backoff)
 - MVP production gates
@@ -24,6 +25,9 @@ docker build -t iterexa-dev-sandbox:latest -f iterexa/sandbox/images/Dockerfile 
 
 # Run with audit, manifest, retries, and strict gates
 .\.venv\Scripts\python.exe -m iterexa --task tasks/sample_task.json --repo . --max-retries 1 --audit-log .audit/events.jsonl --write-manifest --manifest-root .model_registry --require-gates-pass
+
+# Enforce audit validation as part of the task run
+.\.venv\Scripts\python.exe -m iterexa --task tasks/sample_task.json --repo . --audit-log .audit/events.jsonl --strict-audit
 
 # Validate an audit JSONL file against descriptor metadata
 .\.venv\Scripts\python.exe -m iterexa --validate-audit-log .audit/events.jsonl
