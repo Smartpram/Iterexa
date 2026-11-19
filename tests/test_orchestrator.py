@@ -62,3 +62,4 @@ def test_orchestrator_emits_retry_events():
     assert any(event["type"] == "orchestration_started" for event in events)
     assert any(event["type"] == "orchestration_retry" for event in events)
     assert any(event["type"] == "orchestration_finished" and event["status"] == "accepted" for event in events)
+    assert all(event.get("audit_schema_version") == 1 for event in events)

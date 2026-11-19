@@ -142,6 +142,7 @@ def test_cli_can_write_audit_log(tmp_path, capsys):
     assert verification_events
     assert "acceptance_attempts_total" in verification_events[0]
     assert "acceptance_backoff_seconds_total" in verification_events[0]
+    assert all(event.get("audit_schema_version") == 1 for event in events)
 
 
 def test_cli_retries_transient_budget_exhausted(tmp_path, capsys, monkeypatch):

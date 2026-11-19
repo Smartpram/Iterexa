@@ -194,4 +194,8 @@ def test_jsonl_audit_logger_persists_events(tmp_path):
 
     lines = (tmp_path / "audit" / "events.jsonl").read_text(encoding="utf-8").strip().splitlines()
     assert len(lines) == 2
-    assert json.loads(lines[0])["type"] == "task_started"
+    first = json.loads(lines[0])
+    second = json.loads(lines[1])
+    assert first["type"] == "task_started"
+    assert first["audit_schema_version"] == 1
+    assert second["audit_schema_version"] == 1

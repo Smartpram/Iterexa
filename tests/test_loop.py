@@ -134,6 +134,7 @@ def test_loop_emits_structured_events():
     assert any(event["type"] == "action_generated" for event in events)
     assert any(event["type"] == "verification" for event in events)
     assert any(event["type"] == "task_finished" and event["status"] == "accepted" for event in events)
+    assert all(event.get("audit_schema_version") == 1 for event in events)
 
 
 def test_loop_emits_verification_telemetry_fields():

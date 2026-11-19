@@ -15,6 +15,7 @@ def run_loop(
     emit_event: Callable[[dict], None] | None = None,
 ) -> dict:
     """Run the minimal verifier-gated agent loop."""
+    audit_schema_version = 1
     state = AgentState(task_id=str(task["task_id"]))
     now = now_seconds or monotonic
     started_at = now()
@@ -22,7 +23,9 @@ def run_loop(
 
     def _emit(event: dict) -> None:
         if emit_event is not None:
-            emit_event(event)
+            payload = dict(event)
+            payload.setdefault("audit_schema_version", audit_schema_version)
+            emit_event(payload)
 
     _emit({"type": "task_started", "task_id": state.task_id, "max_steps": int(task.get("max_steps", 80))})
 
