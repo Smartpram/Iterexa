@@ -30,7 +30,7 @@ docker build -t iterexa-dev-sandbox:latest -f iterexa/sandbox/images/Dockerfile 
 
 See [docs/mvp_validation.md](docs/mvp_validation.md) for the validation runbook.
 
-> **Current limitation:** the default CLI verifier is a smoke verifier. Real acceptance commands and hidden/regression verification must replace it before external benchmark use.
+> **Current limitation:** local and sandbox runs execute task acceptance commands, but hidden/regression verification is still represented by MVP placeholders. Production benchmark use still requires dedicated hidden/regression verification infrastructure.
 
 ## Legacy Design Draft
 

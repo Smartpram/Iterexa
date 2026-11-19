@@ -9,6 +9,7 @@ def test_cli_runs_task_and_writes_trajectory(tmp_path, capsys):
         "issue_text": "Smoke task",
         "repository_url": "https://github.com/example/project.git",
         "base_commit": "abc123",
+        "acceptance_commands": ["python -c \"print('ok')\""],
         "max_steps": 2,
     }
     task_path = tmp_path / "task.json"
@@ -81,6 +82,7 @@ def test_cli_can_persist_manifest(tmp_path, capsys):
         "issue_text": "Smoke task",
         "repository_url": "https://github.com/example/project.git",
         "base_commit": "abc123",
+        "acceptance_commands": ["python -c \"print('ok')\""],
         "max_steps": 2,
     }
     task_path = tmp_path / "task-manifest.json"
@@ -111,6 +113,7 @@ def test_cli_can_write_audit_log(tmp_path, capsys):
         "issue_text": "Smoke task",
         "repository_url": "https://github.com/example/project.git",
         "base_commit": "abc123",
+        "acceptance_commands": ["python -c \"print('ok')\""],
         "max_steps": 2,
     }
     task_path = tmp_path / "task-audit.json"

@@ -73,6 +73,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Exit non-zero when MVP production gates do not pass",
     )
+    parser.add_argument(
+        "--smoke-verify",
+        action="store_true",
+        help="Use default smoke verification instead of executing acceptance commands",
+    )
     return parser
 
 
@@ -119,7 +124,7 @@ def main(argv: list[str] | None = None) -> int:
         return run_task(
             task_payload=task_payload,
             model_generate=_default_model_generate,
-            verify=_default_verify,
+            verify=_default_verify if args.smoke_verify else None,
             repository_root=args.repo,
             trajectory_root=args.trajectory_root,
             emit_event=emit_event,

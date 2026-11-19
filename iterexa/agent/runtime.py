@@ -9,7 +9,7 @@ from iterexa.sandbox.provider import SandboxProvider
 from iterexa.tools.dispatcher import ToolDispatcher
 from iterexa.tools.schema import TOOLS
 from iterexa.verifier.report import VerificationReport
-from iterexa.verifier.runtime import verify_in_sandbox
+from iterexa.verifier.runtime import verify_in_repository, verify_in_sandbox
 
 
 def _serialize_report(report: VerificationReport | None) -> dict:
@@ -55,7 +55,7 @@ def _build_result_bundle(
 def run_task(
     task_payload: dict,
     model_generate: Callable[[list[dict]], dict],
-    verify: Callable[[], VerificationReport],
+    verify: Callable[[], VerificationReport] | None,
     repository_root: str,
     trajectory_root: str = ".trajectories",
     emit_event: Callable[[dict], None] | None = None,
@@ -71,11 +71,13 @@ def run_task(
         nonlocal trajectory_path
         trajectory_path = str(recorder.write(task.task_id, trajectory))
 
+    verifier = verify or (lambda: verify_in_repository(dispatcher, task.as_dict()))
+
     result = run_loop(
         task=task.as_dict(),
         model_generate=model_generate,
         sandbox_execute=lambda action: dispatcher.execute(action, task.as_dict()),
-        verify=verify,
+        verify=verifier,
         record_trajectory=_record,
         emit_event=emit_event,
     )
@@ -101,7 +103,7 @@ def run_task(
 def run_task_with_model_provider(
     task_payload: dict,
     model_provider: ModelProvider,
-    verify: Callable[[], VerificationReport],
+    verify: Callable[[], VerificationReport] | None,
     repository_root: str,
     trajectory_root: str = ".trajectories",
     emit_event: Callable[[dict], None] | None = None,

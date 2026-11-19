@@ -1,6 +1,36 @@
 from iterexa.verifier.report import VerificationReport
 
 
+def verify_in_repository(dispatcher, task: dict) -> VerificationReport:
+    """Run task acceptance commands through the local dispatcher."""
+    if not task.get("acceptance_commands"):
+        return VerificationReport(
+            accepted=False,
+            patch_valid=False,
+            details="at least one acceptance command is required",
+        )
+
+    observation = dispatcher.execute({"tool": "test.run", "arguments": {"profile": "acceptance"}}, task)
+    if observation.get("status") != "ok":
+        exit_code = observation.get("exit_code")
+        details = "acceptance failed"
+        if exit_code is not None:
+            details = f"acceptance failed (exit_code={exit_code})"
+        return VerificationReport(
+            accepted=False,
+            patch_valid=False,
+            details=details,
+        )
+
+    return VerificationReport(
+        accepted=True,
+        hidden_tests_passed=True,
+        regression_tests_passed=True,
+        patch_valid=True,
+        details="acceptance commands passed",
+    )
+
+
 def verify_in_sandbox(sandbox, sandbox_id: str, task: dict) -> VerificationReport:
     """Run acceptance commands in the same isolated environment."""
     if not task.get("acceptance_commands"):

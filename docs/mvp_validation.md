@@ -6,7 +6,7 @@
 docker build -t iterexa-dev-sandbox:latest -f iterexa/sandbox/images/Dockerfile .
 ```
 
-## Local smoke run
+## Local acceptance run
 
 ```powershell
 .\.venv\Scripts\python.exe -m iterexa `
@@ -17,6 +17,12 @@ docker build -t iterexa-dev-sandbox:latest -f iterexa/sandbox/images/Dockerfile 
   --write-manifest `
   --manifest-root .model_registry `
   --require-gates-pass
+```
+
+To force legacy smoke verification instead of executing `acceptance_commands`, add:
+
+```powershell
+--smoke-verify
 ```
 
 ## Docker sandbox run
