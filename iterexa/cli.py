@@ -7,6 +7,7 @@ from iterexa.agent.runtime import run_task, run_task_in_sandbox
 from iterexa.data.result import PatchSummary, ResultBundle, VerificationSummary
 from iterexa.evaluation.gates import evaluate_mvp_gates
 from iterexa.observability.audit import JsonlAuditLogger
+from iterexa.observability.validator import validate_event_stream
 from iterexa.serving.promotion import persist_reference_run
 from iterexa.sandbox.docker import DockerSandbox
 from iterexa.verifier.report import VerificationReport
@@ -29,8 +30,8 @@ def _default_verify() -> VerificationReport:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run one Iterexa MVP task payload")
-    parser.add_argument("--task", required=True, help="Path to task payload JSON")
-    parser.add_argument("--repo", required=True, help="Repository root path for tool execution")
+    parser.add_argument("--task", required=False, help="Path to task payload JSON")
+    parser.add_argument("--repo", required=False, help="Repository root path for tool execution")
     parser.add_argument(
         "--mode",
         choices=("local", "sandbox"),
@@ -78,7 +79,41 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Use default smoke verification instead of executing acceptance commands",
     )
+    parser.add_argument(
+        "--validate-audit-log",
+        default=None,
+        help="Validate an audit JSONL file against in-stream descriptor metadata",
+    )
     return parser
+
+
+def _validate_audit_log(path: str) -> tuple[dict, int]:
+    audit_path = Path(path)
+    if not audit_path.exists():
+        return {"status": "audit_validation_error", "message": f"audit log not found: {path}"}, 4
+
+    try:
+        lines = audit_path.read_text(encoding="utf-8").splitlines()
+        events = [json.loads(line) for line in lines if line.strip()]
+    except json.JSONDecodeError as exc:
+        return {
+            "status": "audit_validation_error",
+            "message": f"invalid JSON in audit log: {exc.msg}",
+            "line": exc.lineno,
+        }, 4
+
+    errors = validate_event_stream(events)
+    if errors:
+        return {
+            "status": "audit_invalid",
+            "error_count": len(errors),
+            "errors": errors,
+        }, 3
+
+    return {
+        "status": "audit_valid",
+        "event_count": len(events),
+    }, 0
 
 
 def _result_bundle_from_runtime_result(result: dict) -> ResultBundle:
@@ -108,6 +143,15 @@ def _result_bundle_from_runtime_result(result: dict) -> ResultBundle:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+
+    if args.validate_audit_log:
+        response, exit_code = _validate_audit_log(args.validate_audit_log)
+        print(json.dumps(response))
+        return exit_code
+
+    if not args.task or not args.repo:
+        raise ValueError("--task and --repo are required unless --validate-audit-log is used")
+
     payload = json.loads(Path(args.task).read_text(encoding="utf-8"))
     audit_logger = JsonlAuditLogger(args.audit_log) if args.audit_log else None
     emit_event = audit_logger.emit if audit_logger is not None else None

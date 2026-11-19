@@ -16,6 +16,14 @@ Run one task through Docker sandbox provider:
 .\.venv\Scripts\python.exe -m iterexa --task tasks/sample_task.json --repo . --mode sandbox --docker-image iterexa-dev-sandbox:latest --trajectory-root .trajectories
 ```
 
+## Validate audit log
+
+Validate a JSONL audit file against the in-stream descriptor schema:
+
+```powershell
+.\.venv\Scripts\python.exe -m iterexa --validate-audit-log .audit/events.jsonl
+```
+
 Notes:
 - `--repo` is required for local mode tool execution.
 - Sandbox mode ignores `--repo` and runs actions inside the sandbox.

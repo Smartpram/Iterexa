@@ -262,3 +262,90 @@ def test_cli_require_gates_pass_fails_on_gate_violation(tmp_path, capsys, monkey
     parsed = json.loads(output)
     assert parsed["status"] == "accepted"
     assert parsed["mvp_gates"]["passed"] is False
+
+
+def test_cli_validate_audit_log_succeeds_on_valid_stream(tmp_path, capsys):
+    audit_path = tmp_path / "audit" / "events.jsonl"
+    audit_path.parent.mkdir(parents=True, exist_ok=True)
+    events = [
+        {
+            "type": "audit_schema_descriptor",
+            "audit_schema_version": 1,
+            "schema": "iterexa.audit",
+            "version": 1,
+            "common_required_fields": ["type", "audit_schema_version"],
+            "task_scoped_required_fields": ["task_id"],
+            "verification_telemetry_fields": [
+                "acceptance_attempts_total",
+                "acceptance_backoff_seconds_total",
+            ],
+        },
+        {
+            "type": "task_started",
+            "task_id": "task-1",
+            "audit_schema_version": 1,
+            "max_steps": 2,
+        },
+    ]
+    audit_path.write_text("\n".join(json.dumps(event) for event in events), encoding="utf-8")
+
+    code = cli.main(["--validate-audit-log", str(audit_path)])
+
+    assert code == 0
+    parsed = json.loads(capsys.readouterr().out)
+    assert parsed["status"] == "audit_valid"
+    assert parsed["event_count"] == 2
+
+
+def test_cli_validate_audit_log_reports_validation_errors(tmp_path, capsys):
+    audit_path = tmp_path / "audit" / "events.jsonl"
+    audit_path.parent.mkdir(parents=True, exist_ok=True)
+    events = [
+        {
+            "type": "audit_schema_descriptor",
+            "audit_schema_version": 1,
+            "schema": "iterexa.audit",
+            "version": 1,
+            "common_required_fields": ["type", "audit_schema_version"],
+            "task_scoped_required_fields": ["task_id"],
+            "verification_telemetry_fields": [
+                "acceptance_attempts_total",
+                "acceptance_backoff_seconds_total",
+            ],
+        },
+        {
+            "type": "task_started",
+            "audit_schema_version": 1,
+            "max_steps": 2,
+        },
+    ]
+    audit_path.write_text("\n".join(json.dumps(event) for event in events), encoding="utf-8")
+
+    code = cli.main(["--validate-audit-log", str(audit_path)])
+
+    assert code == 3
+    parsed = json.loads(capsys.readouterr().out)
+    assert parsed["status"] == "audit_invalid"
+    assert parsed["error_count"] == 1
+
+
+def test_cli_validate_audit_log_reports_missing_file(capsys):
+    code = cli.main(["--validate-audit-log", "missing-events.jsonl"])
+
+    assert code == 4
+    parsed = json.loads(capsys.readouterr().out)
+    assert parsed["status"] == "audit_validation_error"
+
+
+def test_cli_validate_audit_log_reports_missing_descriptor(tmp_path, capsys):
+    audit_path = tmp_path / "audit" / "events.jsonl"
+    audit_path.parent.mkdir(parents=True, exist_ok=True)
+    events = [{"type": "task_started", "task_id": "task-1", "audit_schema_version": 1}]
+    audit_path.write_text("\n".join(json.dumps(event) for event in events), encoding="utf-8")
+
+    code = cli.main(["--validate-audit-log", str(audit_path)])
+
+    assert code == 3
+    parsed = json.loads(capsys.readouterr().out)
+    assert parsed["status"] == "audit_invalid"
+    assert parsed["error_count"] == 1

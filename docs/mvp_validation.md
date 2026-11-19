@@ -44,6 +44,18 @@ To force legacy smoke verification instead of executing `acceptance_commands`, a
 .\.venv\Scripts\python.exe -m pytest
 ```
 
+## Audit log validation
+
+```powershell
+.\.venv\Scripts\python.exe -m iterexa --validate-audit-log .audit/events.jsonl
+```
+
+Exit codes:
+
+- `0`: audit log valid
+- `3`: audit log invalid against descriptor metadata
+- `4`: audit validation error (missing file or malformed JSON)
+
 ## MVP exit indicators
 
 - No critical policy violations
