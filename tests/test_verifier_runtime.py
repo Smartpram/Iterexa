@@ -92,3 +92,22 @@ def test_verify_in_sandbox_fails_after_retries_exhausted():
     assert report.accepted is False
     assert report.patch_valid is False
     assert "after 3 attempt(s)" in report.details
+
+
+def test_verify_in_sandbox_applies_exponential_backoff(monkeypatch):
+    delays = []
+    monkeypatch.setattr("iterexa.verifier.runtime.time.sleep", delays.append)
+
+    sandbox = _FakeSandbox(observations=[{"status": "error"}, {"status": "error"}, {"status": "ok"}])
+    task = {
+        "task_id": "t6",
+        "acceptance_commands": ["pytest -q"],
+        "acceptance_command_retries": 2,
+        "acceptance_command_retry_backoff_seconds": 3,
+    }
+
+    report = verify_in_sandbox(sandbox, "sandbox-1", task)
+
+    assert report.accepted is True
+    assert report.patch_valid is True
+    assert delays == [3, 6]

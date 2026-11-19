@@ -57,3 +57,4 @@ To force legacy smoke verification instead of executing `acceptance_commands`, a
 - Use `acceptance_command_timeout_seconds` in task JSON to bound each acceptance command.
 - Keep it less than or equal to `max_wall_seconds`.
 - Use `acceptance_command_retries` to retry flaky acceptance commands before failing verification.
+- Use `acceptance_command_retry_backoff_seconds` (0-60) to slow repeated retries with bounded exponential backoff.

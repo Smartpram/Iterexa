@@ -1,4 +1,5 @@
 import subprocess
+import time
 
 from iterexa.tools.repo import RepositoryTools
 
@@ -81,6 +82,7 @@ class ToolDispatcher:
                 return {"status": "error", "message": "no acceptance_commands configured"}
             timeout = min(max(int((task or {}).get("acceptance_command_timeout_seconds", 300)), 1), 1800)
             retries = min(max(int((task or {}).get("acceptance_command_retries", 0)), 0), 10)
+            base_backoff = min(max(int((task or {}).get("acceptance_command_retry_backoff_seconds", 0)), 0), 60)
             last = {"status": "ok", "exit_code": 0, "stdout": "", "stderr": ""}
             for command in commands:
                 for attempt in range(1, retries + 2):
@@ -115,6 +117,10 @@ class ToolDispatcher:
 
                     if attempt == retries + 1:
                         return last
+
+                    if base_backoff > 0:
+                        delay_seconds = min(base_backoff * (2 ** (attempt - 1)), 60)
+                        time.sleep(delay_seconds)
             return last
 
         return {"status": "unsupported", "tool": tool}

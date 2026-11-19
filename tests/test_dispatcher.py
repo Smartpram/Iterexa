@@ -202,3 +202,41 @@ def test_dispatcher_test_run_fails_after_retries_exhausted(monkeypatch, tmp_path
     assert result["status"] == "error"
     assert result["exit_code"] == 1
     assert calls["count"] == 3
+
+
+def test_dispatcher_test_run_applies_exponential_backoff(monkeypatch, tmp_path):
+    dispatcher = ToolDispatcher(str(tmp_path))
+    calls = {"count": 0}
+    delays = []
+
+    class _Failed:
+        returncode = 1
+        stdout = ""
+        stderr = "failed"
+
+    class _Success:
+        returncode = 0
+        stdout = "ok"
+        stderr = ""
+
+    def _fake_run(*args, **kwargs):
+        calls["count"] += 1
+        if calls["count"] <= 2:
+            return _Failed()
+        return _Success()
+
+    monkeypatch.setattr("iterexa.tools.dispatcher.subprocess.run", _fake_run)
+    monkeypatch.setattr("iterexa.tools.dispatcher.time.sleep", delays.append)
+
+    result = dispatcher.execute(
+        {"tool": "test.run", "arguments": {}},
+        {
+            "acceptance_commands": ["pytest -q"],
+            "acceptance_command_timeout_seconds": 5,
+            "acceptance_command_retries": 2,
+            "acceptance_command_retry_backoff_seconds": 2,
+        },
+    )
+
+    assert result["status"] == "ok"
+    assert delays == [2, 4]

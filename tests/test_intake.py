@@ -111,3 +111,29 @@ def test_intake_rejects_negative_acceptance_retries():
                 "acceptance_command_retries": -1,
             }
         )
+
+
+def test_intake_rejects_negative_acceptance_retry_backoff():
+    with pytest.raises(ValueError, match="acceptance_command_retry_backoff_seconds must be non-negative"):
+        validate_task_payload(
+            {
+                "task_id": "task-9",
+                "issue_text": "Fix parser",
+                "repository_url": "https://github.com/example/project.git",
+                "base_commit": "abc123",
+                "acceptance_command_retry_backoff_seconds": -1,
+            }
+        )
+
+
+def test_intake_rejects_excessive_acceptance_retry_backoff():
+    with pytest.raises(ValueError, match="acceptance_command_retry_backoff_seconds must be <= 60"):
+        validate_task_payload(
+            {
+                "task_id": "task-10",
+                "issue_text": "Fix parser",
+                "repository_url": "https://github.com/example/project.git",
+                "base_commit": "abc123",
+                "acceptance_command_retry_backoff_seconds": 61,
+            }
+        )

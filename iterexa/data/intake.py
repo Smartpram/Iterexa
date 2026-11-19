@@ -45,4 +45,8 @@ def validate_task_payload(payload: dict) -> Task:
         raise ValueError("acceptance_command_timeout_seconds must be <= max_wall_seconds")
     if task.acceptance_command_retries < 0:
         raise ValueError("acceptance_command_retries must be non-negative")
+    if task.acceptance_command_retry_backoff_seconds < 0:
+        raise ValueError("acceptance_command_retry_backoff_seconds must be non-negative")
+    if task.acceptance_command_retry_backoff_seconds > 60:
+        raise ValueError("acceptance_command_retry_backoff_seconds must be <= 60")
     return task

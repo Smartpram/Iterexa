@@ -1,3 +1,5 @@
+import time
+
 from iterexa.verifier.report import VerificationReport
 
 
@@ -42,6 +44,7 @@ def verify_in_sandbox(sandbox, sandbox_id: str, task: dict) -> VerificationRepor
 
     timeout_seconds = min(max(int(task.get("acceptance_command_timeout_seconds", 300)), 1), 1800)
     retries = min(max(int(task.get("acceptance_command_retries", 0)), 0), 10)
+    base_backoff = min(max(int(task.get("acceptance_command_retry_backoff_seconds", 0)), 0), 60)
 
     for command in task["acceptance_commands"]:
         for attempt in range(1, retries + 2):
@@ -63,6 +66,10 @@ def verify_in_sandbox(sandbox, sandbox_id: str, task: dict) -> VerificationRepor
                     patch_valid=False,
                     details=f"acceptance failed after {attempt} attempt(s): {command}",
                 )
+
+            if base_backoff > 0:
+                delay_seconds = min(base_backoff * (2 ** (attempt - 1)), 60)
+                time.sleep(delay_seconds)
 
     snapshot = sandbox.snapshot(sandbox_id)
     patch_valid = bool(snapshot.get("unified_diff"))

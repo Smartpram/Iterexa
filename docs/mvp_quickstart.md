@@ -22,3 +22,4 @@ Notes:
 - The command prints JSON with `status` and `trajectory_path`.
 - Set `acceptance_command_timeout_seconds` in the task JSON to cap each acceptance command runtime.
 - Set `acceptance_command_retries` in the task JSON to retry flaky acceptance command failures.
+- Set `acceptance_command_retry_backoff_seconds` to add bounded exponential delay between retries.

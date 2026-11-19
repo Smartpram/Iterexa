@@ -12,6 +12,7 @@ class Task:
     acceptance_commands: list[str] = field(default_factory=list)
     acceptance_command_timeout_seconds: int = 300
     acceptance_command_retries: int = 0
+    acceptance_command_retry_backoff_seconds: int = 0
     max_steps: int = 80
     max_wall_seconds: int = 1800
     network_policy: str = "deny"

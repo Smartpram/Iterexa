@@ -12,6 +12,7 @@
   ],
   "acceptance_command_timeout_seconds": 300,
   "acceptance_command_retries": 1,
+  "acceptance_command_retry_backoff_seconds": 2,
   "max_steps": 10,
   "max_wall_seconds": 600,
   "network_policy": "deny"
