@@ -173,6 +173,8 @@ def test_dispatcher_test_run_retries_until_success(monkeypatch, tmp_path):
 
     assert result["status"] == "ok"
     assert calls["count"] == 2
+    assert result["attempts_total"] == 2
+    assert result["backoff_seconds_total"] == 0
 
 
 def test_dispatcher_test_run_fails_after_retries_exhausted(monkeypatch, tmp_path):
@@ -202,6 +204,7 @@ def test_dispatcher_test_run_fails_after_retries_exhausted(monkeypatch, tmp_path
     assert result["status"] == "error"
     assert result["exit_code"] == 1
     assert calls["count"] == 3
+    assert result["attempts_total"] == 3
 
 
 def test_dispatcher_test_run_applies_exponential_backoff(monkeypatch, tmp_path):
@@ -240,3 +243,5 @@ def test_dispatcher_test_run_applies_exponential_backoff(monkeypatch, tmp_path):
 
     assert result["status"] == "ok"
     assert delays == [2, 4]
+    assert result["attempts_total"] == 3
+    assert result["backoff_seconds_total"] == 6

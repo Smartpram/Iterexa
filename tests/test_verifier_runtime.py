@@ -38,7 +38,9 @@ def test_verify_in_repository_requires_acceptance_commands():
 
 
 def test_verify_in_repository_returns_accepted_on_success():
-    dispatcher = _FakeDispatcher({"status": "ok", "exit_code": 0})
+    dispatcher = _FakeDispatcher(
+        {"status": "ok", "exit_code": 0, "attempts_total": 2, "backoff_seconds_total": 3}
+    )
     task = {"task_id": "t2", "acceptance_commands": ["pytest -q"]}
 
     report = verify_in_repository(dispatcher, task)
@@ -48,11 +50,15 @@ def test_verify_in_repository_returns_accepted_on_success():
     assert report.hidden_tests_passed is True
     assert report.regression_tests_passed is True
     assert report.details == "acceptance commands passed"
+    assert report.acceptance_attempts_total == 2
+    assert report.acceptance_backoff_seconds_total == 3
     assert dispatcher.calls[0][0]["tool"] == "test.run"
 
 
 def test_verify_in_repository_returns_rejected_on_failure():
-    dispatcher = _FakeDispatcher({"status": "error", "exit_code": 1, "stderr": "failed"})
+    dispatcher = _FakeDispatcher(
+        {"status": "error", "exit_code": 1, "stderr": "failed", "attempts_total": 3, "backoff_seconds_total": 6}
+    )
     task = {"task_id": "t3", "acceptance_commands": ["pytest -q"]}
 
     report = verify_in_repository(dispatcher, task)
@@ -60,6 +66,8 @@ def test_verify_in_repository_returns_rejected_on_failure():
     assert report.accepted is False
     assert report.patch_valid is False
     assert "exit_code=1" in report.details
+    assert report.acceptance_attempts_total == 3
+    assert report.acceptance_backoff_seconds_total == 6
 
 
 def test_verify_in_sandbox_retries_and_succeeds():
@@ -75,6 +83,8 @@ def test_verify_in_sandbox_retries_and_succeeds():
 
     assert report.accepted is True
     assert report.patch_valid is True
+    assert report.acceptance_attempts_total == 2
+    assert report.acceptance_backoff_seconds_total == 0
     assert len(sandbox.execute_calls) == 2
     assert sandbox.execute_calls[0][1]["arguments"]["timeout"] == 11
 
@@ -92,6 +102,8 @@ def test_verify_in_sandbox_fails_after_retries_exhausted():
     assert report.accepted is False
     assert report.patch_valid is False
     assert "after 3 attempt(s)" in report.details
+    assert report.acceptance_attempts_total == 3
+    assert report.acceptance_backoff_seconds_total == 0
 
 
 def test_verify_in_sandbox_applies_exponential_backoff(monkeypatch):
@@ -110,4 +122,6 @@ def test_verify_in_sandbox_applies_exponential_backoff(monkeypatch):
 
     assert report.accepted is True
     assert report.patch_valid is True
+    assert report.acceptance_attempts_total == 3
+    assert report.acceptance_backoff_seconds_total == 9
     assert delays == [3, 6]

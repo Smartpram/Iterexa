@@ -13,6 +13,8 @@ def verify_in_repository(dispatcher, task: dict) -> VerificationReport:
         )
 
     observation = dispatcher.execute({"tool": "test.run", "arguments": {"profile": "acceptance"}}, task)
+    attempts_total = int(observation.get("attempts_total", 0))
+    backoff_seconds_total = int(observation.get("backoff_seconds_total", 0))
     if observation.get("status") != "ok":
         exit_code = observation.get("exit_code")
         details = "acceptance failed"
@@ -22,6 +24,8 @@ def verify_in_repository(dispatcher, task: dict) -> VerificationReport:
             accepted=False,
             patch_valid=False,
             details=details,
+            acceptance_attempts_total=attempts_total,
+            acceptance_backoff_seconds_total=backoff_seconds_total,
         )
 
     return VerificationReport(
@@ -30,6 +34,8 @@ def verify_in_repository(dispatcher, task: dict) -> VerificationReport:
         regression_tests_passed=True,
         patch_valid=True,
         details="acceptance commands passed",
+        acceptance_attempts_total=attempts_total,
+        acceptance_backoff_seconds_total=backoff_seconds_total,
     )
 
 
@@ -45,9 +51,12 @@ def verify_in_sandbox(sandbox, sandbox_id: str, task: dict) -> VerificationRepor
     timeout_seconds = min(max(int(task.get("acceptance_command_timeout_seconds", 300)), 1), 1800)
     retries = min(max(int(task.get("acceptance_command_retries", 0)), 0), 10)
     base_backoff = min(max(int(task.get("acceptance_command_retry_backoff_seconds", 0)), 0), 60)
+    attempts_total = 0
+    backoff_seconds_total = 0
 
     for command in task["acceptance_commands"]:
         for attempt in range(1, retries + 2):
+            attempts_total += 1
             observation = sandbox.execute(
                 sandbox_id,
                 {
@@ -65,10 +74,13 @@ def verify_in_sandbox(sandbox, sandbox_id: str, task: dict) -> VerificationRepor
                     accepted=False,
                     patch_valid=False,
                     details=f"acceptance failed after {attempt} attempt(s): {command}",
+                    acceptance_attempts_total=attempts_total,
+                    acceptance_backoff_seconds_total=backoff_seconds_total,
                 )
 
             if base_backoff > 0:
                 delay_seconds = min(base_backoff * (2 ** (attempt - 1)), 60)
+                backoff_seconds_total += delay_seconds
                 time.sleep(delay_seconds)
 
     snapshot = sandbox.snapshot(sandbox_id)
@@ -79,4 +91,6 @@ def verify_in_sandbox(sandbox, sandbox_id: str, task: dict) -> VerificationRepor
         regression_tests_passed=True,
         patch_valid=patch_valid,
         details="acceptance commands passed",
+        acceptance_attempts_total=attempts_total,
+        acceptance_backoff_seconds_total=backoff_seconds_total,
     )

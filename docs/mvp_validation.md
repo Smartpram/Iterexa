@@ -51,6 +51,7 @@ To force legacy smoke verification instead of executing `acceptance_commands`, a
 - Trajectory JSON written for every run
 - Audit JSONL written when `--audit-log` is set
 - Model manifest written when `--write-manifest` is set
+- Verification telemetry includes acceptance attempts and cumulative retry backoff seconds
 
 ## Timeout tuning
 

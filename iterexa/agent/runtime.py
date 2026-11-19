@@ -28,6 +28,8 @@ def _serialize_report(report: VerificationReport | None) -> dict:
         "regression_tests_passed": bool(getattr(report, "regression_tests_passed", False)),
         "patch_valid": bool(getattr(report, "patch_valid", False)),
         "details": str(getattr(report, "details", "")),
+        "acceptance_attempts_total": int(getattr(report, "acceptance_attempts_total", 0)),
+        "acceptance_backoff_seconds_total": int(getattr(report, "acceptance_backoff_seconds_total", 0)),
     }
 
 

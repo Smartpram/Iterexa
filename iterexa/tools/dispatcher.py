@@ -84,8 +84,11 @@ class ToolDispatcher:
             retries = min(max(int((task or {}).get("acceptance_command_retries", 0)), 0), 10)
             base_backoff = min(max(int((task or {}).get("acceptance_command_retry_backoff_seconds", 0)), 0), 60)
             last = {"status": "ok", "exit_code": 0, "stdout": "", "stderr": ""}
+            attempts_total = 0
+            backoff_seconds_total = 0
             for command in commands:
                 for attempt in range(1, retries + 2):
+                    attempts_total += 1
                     try:
                         completed = subprocess.run(
                             command,
@@ -102,6 +105,8 @@ class ToolDispatcher:
                             "stdout": completed.stdout[-100_000:],
                             "stderr": completed.stderr[-100_000:],
                             "attempt": attempt,
+                            "attempts_total": attempts_total,
+                            "backoff_seconds_total": backoff_seconds_total,
                         }
                     except subprocess.TimeoutExpired:
                         last = {
@@ -110,6 +115,8 @@ class ToolDispatcher:
                             "stdout": "",
                             "stderr": f"acceptance command timed out after {timeout}s",
                             "attempt": attempt,
+                            "attempts_total": attempts_total,
+                            "backoff_seconds_total": backoff_seconds_total,
                         }
 
                     if last["status"] == "ok":
@@ -120,7 +127,9 @@ class ToolDispatcher:
 
                     if base_backoff > 0:
                         delay_seconds = min(base_backoff * (2 ** (attempt - 1)), 60)
+                        backoff_seconds_total += delay_seconds
                         time.sleep(delay_seconds)
+                        last["backoff_seconds_total"] = backoff_seconds_total
             return last
 
         return {"status": "unsupported", "tool": tool}

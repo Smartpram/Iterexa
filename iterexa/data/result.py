@@ -8,6 +8,8 @@ class VerificationSummary:
     regression_tests_passed: bool
     patch_valid: bool
     details: str
+    acceptance_attempts_total: int = 0
+    acceptance_backoff_seconds_total: int = 0
 
 
 @dataclass(frozen=True)

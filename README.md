@@ -10,6 +10,7 @@ This workspace currently provides the runnable MVP runtime foundation:
 - OpenAI-compatible model-provider adapter
 - Trajectory, JSONL audit, and model manifest outputs
 - Task retries and wall-clock budgets
+- Acceptance retry telemetry (attempts and cumulative backoff)
 - MVP production gates
 
 ## Run the MVP

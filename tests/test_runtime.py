@@ -130,6 +130,8 @@ def test_run_task_in_sandbox_records_trajectory_and_cleans_up(tmp_path):
     assert result["sandbox_id"] == "sandbox-1"
     assert sandbox.destroyed == ["sandbox-1"]
     assert result["bundle"]["verification"]["accepted"] is True
+    assert result["bundle"]["verification"]["acceptance_attempts_total"] >= 1
+    assert result["bundle"]["verification"]["acceptance_backoff_seconds_total"] == 0
     assert result["bundle"]["patch"]["files_changed_estimate"] == 1
     assert result["bundle"]["metrics"]["steps"] >= 1
     shell_calls = [action for _, action in sandbox.events if action["tool"] == "shell.exec"]
