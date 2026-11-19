@@ -1,5 +1,7 @@
 from collections.abc import Callable
 
+from iterexa.observability.schema import AUDIT_SCHEMA_VERSION
+
 
 class TaskOrchestrator:
     """Retry-capable orchestration wrapper around a task execution callable."""
@@ -15,7 +17,7 @@ class TaskOrchestrator:
         self.run_once = run_once
         self.max_retries = max_retries
         self.emit_event = emit_event
-        self.audit_schema_version = 1
+        self.audit_schema_version = AUDIT_SCHEMA_VERSION
 
     def _emit(self, event: dict) -> None:
         if self.emit_event is not None:

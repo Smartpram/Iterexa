@@ -1,11 +1,13 @@
 import json
 from pathlib import Path
 
+from iterexa.observability.schema import AUDIT_SCHEMA_VERSION as CURRENT_AUDIT_SCHEMA_VERSION
+
 
 class JsonlAuditLogger:
     """Append-only JSONL audit sink for structured runtime events."""
 
-    AUDIT_SCHEMA_VERSION = 1
+    AUDIT_SCHEMA_VERSION = CURRENT_AUDIT_SCHEMA_VERSION
 
     def __init__(self, path: str):
         self.path = Path(path)

@@ -61,3 +61,11 @@ To force legacy smoke verification instead of executing `acceptance_commands`, a
 - Keep it less than or equal to `max_wall_seconds`.
 - Use `acceptance_command_retries` to retry flaky acceptance commands before failing verification.
 - Use `acceptance_command_retry_backoff_seconds` (0-60) to slow repeated retries with bounded exponential backoff.
+
+## Audit schema changelog
+
+- Version 1
+- `audit_schema_version` on every event
+- event `type`
+- `task_id` when task-scoped
+- verification telemetry fields: `acceptance_attempts_total`, `acceptance_backoff_seconds_total`

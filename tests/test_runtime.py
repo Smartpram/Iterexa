@@ -5,6 +5,7 @@ import pytest
 from iterexa.agent.runtime import run_task, run_task_in_sandbox, run_task_with_model_provider
 from iterexa.models.base import ModelProvider
 from iterexa.observability.audit import JsonlAuditLogger
+from iterexa.observability.schema import AUDIT_SCHEMA_VERSION
 from iterexa.verifier.report import VerificationReport
 
 
@@ -199,3 +200,7 @@ def test_jsonl_audit_logger_persists_events(tmp_path):
     assert first["type"] == "task_started"
     assert first["audit_schema_version"] == 1
     assert second["audit_schema_version"] == 1
+
+
+def test_audit_logger_schema_version_matches_shared_constant():
+    assert JsonlAuditLogger.AUDIT_SCHEMA_VERSION == AUDIT_SCHEMA_VERSION
