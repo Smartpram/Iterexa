@@ -1,0 +1,16 @@
+{
+  "task_id": "sample-task-001",
+  "issue_text": "Inspect the parser module and verify baseline behavior.",
+  "repository_url": "https://github.com/example/project.git",
+  "base_commit": "abc123",
+  "forbidden_paths": [
+    "infra/prod/**",
+    ".github/workflows/**"
+  ],
+  "acceptance_commands": [
+    "pytest -q"
+  ],
+  "max_steps": 10,
+  "max_wall_seconds": 600,
+  "network_policy": "deny"
+}

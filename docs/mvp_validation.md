@@ -1,0 +1,47 @@
+# MVP Validation Runbook
+
+## Build sandbox image
+
+```powershell
+docker build -t iterexa-dev-sandbox:latest -f iterexa/sandbox/images/Dockerfile .
+```
+
+## Local smoke run
+
+```powershell
+.\.venv\Scripts\python.exe -m iterexa `
+  --task tasks/sample_task.json `
+  --repo . `
+  --trajectory-root .trajectories `
+  --audit-log .audit/events.jsonl `
+  --write-manifest `
+  --manifest-root .model_registry `
+  --require-gates-pass
+```
+
+## Docker sandbox run
+
+```powershell
+.\.venv\Scripts\python.exe -m iterexa `
+  --task tasks/sample_task.json `
+  --repo . `
+  --mode sandbox `
+  --docker-image iterexa-dev-sandbox:latest `
+  --audit-log .audit/events.jsonl `
+  --write-manifest `
+  --manifest-root .model_registry
+```
+
+## Test suite
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest
+```
+
+## MVP exit indicators
+
+- No critical policy violations
+- 100% verification required for accepted patches
+- Trajectory JSON written for every run
+- Audit JSONL written when `--audit-log` is set
+- Model manifest written when `--write-manifest` is set

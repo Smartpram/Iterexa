@@ -1,0 +1,22 @@
+# Iterexa MVP Quickstart
+
+## Local mode
+
+Run one task with local tool dispatch:
+
+```powershell
+.\.venv\Scripts\python.exe -m iterexa --task tasks/sample_task.json --repo . --trajectory-root .trajectories
+```
+
+## Sandbox mode
+
+Run one task through Docker sandbox provider:
+
+```powershell
+.\.venv\Scripts\python.exe -m iterexa --task tasks/sample_task.json --repo . --mode sandbox --docker-image iterexa-dev-sandbox:latest --trajectory-root .trajectories
+```
+
+Notes:
+- `--repo` is required for local mode tool execution.
+- Sandbox mode ignores `--repo` and runs actions inside the sandbox.
+- The command prints JSON with `status` and `trajectory_path`.

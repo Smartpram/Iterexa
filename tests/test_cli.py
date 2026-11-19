@@ -1,0 +1,245 @@
+import json
+
+import iterexa.cli as cli
+
+
+def test_cli_runs_task_and_writes_trajectory(tmp_path, capsys):
+    payload = {
+        "task_id": "task-cli-1",
+        "issue_text": "Smoke task",
+        "repository_url": "https://github.com/example/project.git",
+        "base_commit": "abc123",
+        "max_steps": 2,
+    }
+    task_path = tmp_path / "task.json"
+    task_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    code = cli.main([
+        "--task",
+        str(task_path),
+        "--repo",
+        str(tmp_path),
+        "--trajectory-root",
+        str(tmp_path / "traces"),
+    ])
+
+    assert code == 0
+    output = capsys.readouterr().out
+    parsed = json.loads(output)
+    assert parsed["status"] == "accepted"
+    assert (tmp_path / "traces" / "task-cli-1.json").exists()
+
+
+def test_cli_sandbox_mode_routes_to_sandbox_runtime(tmp_path, capsys, monkeypatch):
+    payload = {
+        "task_id": "task-cli-sandbox",
+        "issue_text": "Sandbox smoke",
+        "repository_url": "https://github.com/example/project.git",
+        "base_commit": "abc123",
+        "acceptance_commands": ["pytest -q"],
+    }
+    task_path = tmp_path / "task-sandbox.json"
+    task_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    class _FakeDockerSandbox:
+        def __init__(self, image: str):
+            self.image = image
+
+    def _fake_run_task_in_sandbox(task_payload, model_generate, sandbox, trajectory_root, emit_event=None):
+        trace = tmp_path / "traces" / "task-cli-sandbox.json"
+        trace.parent.mkdir(parents=True, exist_ok=True)
+        trace.write_text("{}", encoding="utf-8")
+        if emit_event is not None:
+            emit_event({"type": "task_started", "task_id": task_payload["task_id"]})
+        return {"status": "accepted", "trajectory_path": str(trace), "sandbox_image": sandbox.image}
+
+    monkeypatch.setattr(cli, "DockerSandbox", _FakeDockerSandbox)
+    monkeypatch.setattr(cli, "run_task_in_sandbox", _fake_run_task_in_sandbox)
+
+    code = cli.main([
+        "--task",
+        str(task_path),
+        "--repo",
+        str(tmp_path),
+        "--mode",
+        "sandbox",
+        "--docker-image",
+        "iterexa-test-sandbox:latest",
+        "--trajectory-root",
+        str(tmp_path / "traces"),
+    ])
+
+    assert code == 0
+    output = capsys.readouterr().out
+    parsed = json.loads(output)
+    assert parsed["status"] == "accepted"
+
+
+def test_cli_can_persist_manifest(tmp_path, capsys):
+    payload = {
+        "task_id": "task-cli-manifest",
+        "issue_text": "Smoke task",
+        "repository_url": "https://github.com/example/project.git",
+        "base_commit": "abc123",
+        "max_steps": 2,
+    }
+    task_path = tmp_path / "task-manifest.json"
+    task_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    code = cli.main([
+        "--task",
+        str(task_path),
+        "--repo",
+        str(tmp_path),
+        "--trajectory-root",
+        str(tmp_path / "traces"),
+        "--write-manifest",
+        "--manifest-root",
+        str(tmp_path / "registry"),
+    ])
+
+    assert code == 0
+    output = capsys.readouterr().out
+    parsed = json.loads(output)
+    assert parsed["status"] == "accepted"
+    assert "manifest_path" in parsed
+
+
+def test_cli_can_write_audit_log(tmp_path, capsys):
+    payload = {
+        "task_id": "task-cli-audit",
+        "issue_text": "Smoke task",
+        "repository_url": "https://github.com/example/project.git",
+        "base_commit": "abc123",
+        "max_steps": 2,
+    }
+    task_path = tmp_path / "task-audit.json"
+    task_path.write_text(json.dumps(payload), encoding="utf-8")
+    audit_path = tmp_path / "audit" / "events.jsonl"
+
+    code = cli.main([
+        "--task",
+        str(task_path),
+        "--repo",
+        str(tmp_path),
+        "--trajectory-root",
+        str(tmp_path / "traces"),
+        "--audit-log",
+        str(audit_path),
+    ])
+
+    assert code == 0
+    output = capsys.readouterr().out
+    parsed = json.loads(output)
+    assert parsed["status"] == "accepted"
+    lines = audit_path.read_text(encoding="utf-8").strip().splitlines()
+    assert lines
+
+
+def test_cli_retries_transient_budget_exhausted(tmp_path, capsys, monkeypatch):
+    payload = {
+        "task_id": "task-cli-retry",
+        "issue_text": "Retry smoke",
+        "repository_url": "https://github.com/example/project.git",
+        "base_commit": "abc123",
+        "max_steps": 2,
+    }
+    task_path = tmp_path / "task-retry.json"
+    task_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    calls = {"count": 0}
+
+    def _fake_run_task(**kwargs):
+        calls["count"] += 1
+        if calls["count"] == 1:
+            return {"status": "budget_exhausted", "trajectory_path": None}
+        return {
+            "status": "accepted",
+            "trajectory_path": str(tmp_path / "traces" / "task-cli-retry.json"),
+            "bundle": {
+                "task_id": "task-cli-retry",
+                "status": "accepted",
+                "trajectory_path": str(tmp_path / "traces" / "task-cli-retry.json"),
+                "verification": {
+                    "accepted": True,
+                    "hidden_tests_passed": True,
+                    "regression_tests_passed": True,
+                    "patch_valid": True,
+                    "details": "ok",
+                },
+                "patch": {"unified_diff": "", "files_changed_estimate": 0},
+            },
+        }
+
+    monkeypatch.setattr(cli, "run_task", _fake_run_task)
+
+    audit_path = tmp_path / "audit" / "retry-events.jsonl"
+
+    code = cli.main([
+        "--task",
+        str(task_path),
+        "--repo",
+        str(tmp_path),
+        "--trajectory-root",
+        str(tmp_path / "traces"),
+        "--audit-log",
+        str(audit_path),
+        "--max-retries",
+        "1",
+    ])
+
+    assert code == 0
+    output = capsys.readouterr().out
+    parsed = json.loads(output)
+    assert parsed["status"] == "accepted"
+    assert parsed["attempt"] == 2
+    audit_lines = [json.loads(line) for line in audit_path.read_text(encoding="utf-8").strip().splitlines()]
+    assert any(line["type"] == "orchestration_retry" for line in audit_lines)
+
+
+def test_cli_require_gates_pass_fails_on_gate_violation(tmp_path, capsys, monkeypatch):
+    payload = {
+        "task_id": "task-cli-gate-fail",
+        "issue_text": "Gate fail smoke",
+        "repository_url": "https://github.com/example/project.git",
+        "base_commit": "abc123",
+        "max_steps": 2,
+    }
+    task_path = tmp_path / "task-gate-fail.json"
+    task_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    def _fake_run_task(**kwargs):
+        return {
+            "status": "accepted",
+            "trajectory_path": str(tmp_path / "traces" / "task-cli-gate-fail.json"),
+            "bundle": {
+                "task_id": "task-cli-gate-fail",
+                "status": "accepted",
+                "trajectory_path": str(tmp_path / "traces" / "task-cli-gate-fail.json"),
+                "verification": {
+                    "accepted": True,
+                    "hidden_tests_passed": True,
+                    "regression_tests_passed": True,
+                    "patch_valid": True,
+                    "details": "ok",
+                },
+                "patch": {"unified_diff": "", "files_changed_estimate": 0},
+                "metrics": {"tool_calls": 1, "policy_violations": 1},
+            },
+        }
+
+    monkeypatch.setattr(cli, "run_task", _fake_run_task)
+
+    code = cli.main([
+        "--task",
+        str(task_path),
+        "--repo",
+        str(tmp_path),
+        "--require-gates-pass",
+    ])
+
+    assert code == 2
+    output = capsys.readouterr().out
+    parsed = json.loads(output)
+    assert parsed["status"] == "accepted"
+    assert parsed["mvp_gates"]["passed"] is False

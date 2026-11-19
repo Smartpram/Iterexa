@@ -1,0 +1,136 @@
+from iterexa.agent.loop import run_loop
+from iterexa.verifier.report import VerificationReport
+
+
+def test_loop_accepts_verified_task():
+    task = {"task_id": "task-1", "issue_text": "Fix parser", "max_steps": 3}
+
+    result = run_loop(
+        task,
+        model_generate=lambda _: {"tool": "task.finish", "arguments": {}},
+        sandbox_execute=lambda action: {"status": "ok"},
+        verify=lambda: VerificationReport(accepted=True, patch_valid=True),
+    )
+
+    assert result["status"] == "accepted"
+
+
+def test_loop_does_not_accept_when_patch_invalid():
+    task = {"task_id": "task-1b", "issue_text": "Fix parser", "max_steps": 2}
+
+    result = run_loop(
+        task,
+        model_generate=lambda _: {"tool": "task.finish", "arguments": {}},
+        sandbox_execute=lambda action: {"status": "ok"},
+        verify=lambda: VerificationReport(accepted=True, patch_valid=False),
+    )
+
+    assert result["status"] == "budget_exhausted"
+    assert any("patch_valid" in failure for failure in result["state"].failures)
+
+
+def test_loop_stops_at_budget():
+    task = {"task_id": "task-2", "issue_text": "Fix parser", "max_steps": 2}
+
+    result = run_loop(
+        task,
+        model_generate=lambda _: {"tool": "repo.diff", "arguments": {}},
+        sandbox_execute=lambda action: {"status": "ok"},
+        verify=lambda: VerificationReport(accepted=False),
+    )
+
+    assert result["status"] == "budget_exhausted"
+
+
+def test_loop_records_trajectory_on_completion():
+    task = {"task_id": "task-3", "issue_text": "Fix parser", "max_steps": 3}
+    captured = {}
+
+    def _record(trajectory: dict) -> None:
+        captured.update(trajectory)
+
+    result = run_loop(
+        task,
+        model_generate=lambda _: {"tool": "task.finish", "arguments": {}},
+        sandbox_execute=lambda action: {"status": "ok"},
+        verify=lambda: VerificationReport(accepted=True, patch_valid=True),
+        record_trajectory=_record,
+    )
+
+    assert result["status"] == "accepted"
+    assert captured["task_id"] == "task-3"
+    assert captured["status"] == "accepted"
+    assert captured["events"]
+
+
+def test_loop_pauses_when_action_requires_approval():
+    task = {"task_id": "task-4", "issue_text": "Fix parser", "max_steps": 3}
+
+    result = run_loop(
+        task,
+        model_generate=lambda _: {"tool": "repo.read", "arguments": {"path": "src/a.py"}, "requires_approval": True},
+        sandbox_execute=lambda action: {"status": "ok"},
+        verify=lambda: VerificationReport(accepted=True, patch_valid=True),
+    )
+
+    assert result["status"] == "paused_for_approval"
+    assert result["pending_action"]["requires_approval"] is True
+
+
+def test_loop_stops_on_wall_clock_timeout():
+    task = {
+        "task_id": "task-5",
+        "issue_text": "Fix parser",
+        "max_steps": 10,
+        "max_wall_seconds": 1,
+    }
+    clock = iter([0.0, 0.5, 1.2, 1.2])
+
+    result = run_loop(
+        task,
+        model_generate=lambda _: {"tool": "repo.diff", "arguments": {}},
+        sandbox_execute=lambda action: {"status": "ok"},
+        verify=lambda: VerificationReport(accepted=False),
+        now_seconds=lambda: next(clock),
+    )
+
+    assert result["status"] == "wall_timeout"
+
+
+def test_loop_recovers_after_policy_violation_and_accepts():
+    task = {"task_id": "task-6", "issue_text": "Fix parser", "max_steps": 4}
+    actions = iter(
+        [
+            {"tool": "git.push", "arguments": {}},
+            {"tool": "task.finish", "arguments": {}},
+        ]
+    )
+
+    result = run_loop(
+        task,
+        model_generate=lambda _: next(actions),
+        sandbox_execute=lambda action: {"status": "ok"},
+        verify=lambda: VerificationReport(accepted=True, patch_valid=True),
+    )
+
+    assert result["status"] == "accepted"
+    assert any("policy violation" in msg for msg in result["state"].failures)
+
+
+def test_loop_emits_structured_events():
+    task = {"task_id": "task-7", "issue_text": "Fix parser", "max_steps": 2}
+    events = []
+
+    result = run_loop(
+        task,
+        model_generate=lambda _: {"tool": "task.finish", "arguments": {}},
+        sandbox_execute=lambda action: {"status": "ok"},
+        verify=lambda: VerificationReport(accepted=True, patch_valid=True),
+        emit_event=events.append,
+    )
+
+    assert result["status"] == "accepted"
+    assert any(event["type"] == "task_started" for event in events)
+    assert any(event["type"] == "action_generated" for event in events)
+    assert any(event["type"] == "verification" for event in events)
+    assert any(event["type"] == "task_finished" and event["status"] == "accepted" for event in events)

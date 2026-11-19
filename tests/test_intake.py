@@ -1,0 +1,73 @@
+import pytest
+
+from iterexa.data.intake import parse_task_request, validate_task_payload
+
+
+def test_intake_accepts_valid_payload():
+    task = validate_task_payload(
+        {
+            "task_id": "task-1",
+            "issue_text": "Fix parser",
+            "repository_url": "https://github.com/example/project.git",
+            "base_commit": "abc123",
+            "acceptance_commands": ["pytest -q"],
+        }
+    )
+
+    assert task.task_id == "task-1"
+    assert task.network_policy == "deny"
+
+
+def test_intake_rejects_missing_required_field():
+    with pytest.raises(ValueError, match="missing required"):
+        validate_task_payload(
+            {
+                "task_id": "task-2",
+                "issue_text": "Fix parser",
+                "repository_url": "https://github.com/example/project.git",
+            }
+        )
+
+
+def test_parse_task_request_accepts_nested_task_payload():
+    task = parse_task_request(
+        {
+            "task": {
+                "task_id": "task-3",
+                "issue_text": "Fix parser",
+                "repository_url": "https://github.com/example/project.git",
+                "base_commit": "abc123",
+            }
+        }
+    )
+
+    assert task.task_id == "task-3"
+
+
+def test_parse_task_request_rejects_missing_task_object():
+    with pytest.raises(ValueError, match="request.task"):
+        parse_task_request({"not_task": {}})
+
+
+def test_intake_rejects_non_github_repository():
+    with pytest.raises(ValueError, match="public GitHub"):
+        validate_task_payload(
+            {
+                "task_id": "task-4",
+                "issue_text": "Fix parser",
+                "repository_url": "https://gitlab.com/example/project.git",
+                "base_commit": "abc123",
+            }
+        )
+
+
+def test_intake_rejects_credentialed_repository_url():
+    with pytest.raises(ValueError, match="must not contain credentials"):
+        validate_task_payload(
+            {
+                "task_id": "task-5",
+                "issue_text": "Fix parser",
+                "repository_url": "https://token@github.com/example/project.git",
+                "base_commit": "abc123",
+            }
+        )
