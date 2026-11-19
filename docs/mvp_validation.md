@@ -71,3 +71,8 @@ To force legacy smoke verification instead of executing `acceptance_commands`, a
 - `task_id` when task-scoped
 - verification telemetry fields: `acceptance_attempts_total`, `acceptance_backoff_seconds_total`
 - descriptor metadata fields: `common_required_fields`, `task_scoped_required_fields`, `verification_telemetry_fields`
+
+## Audit validation utility
+
+- Use `iterexa.observability.validator.validate_event_stream(events)` to validate audit events against the in-stream descriptor metadata.
+- The validator returns an empty list when the stream is valid.

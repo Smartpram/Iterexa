@@ -13,6 +13,7 @@ def build_audit_schema_descriptor() -> dict:
 	"""Return a self-describing schema event for downstream consumers."""
 	return {
 		"type": "audit_schema_descriptor",
+		"audit_schema_version": AUDIT_SCHEMA_VERSION,
 		"schema": AUDIT_SCHEMA_NAME,
 		"version": AUDIT_SCHEMA_VERSION,
 		"common_required_fields": list(COMMON_REQUIRED_FIELDS),
