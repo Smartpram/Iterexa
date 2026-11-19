@@ -1,9 +1,9 @@
 # Iterexa MVP — Implementation Status
- 
+
 Iterexa is a model-agnostic, execution-grounded autonomous software-engineering agent platform.
- 
+
 This workspace currently provides the runnable MVP runtime foundation:
- 
+
 - Structured repository tools and policy validation
 - Local and Docker sandbox execution providers
 - Verifier-gated task completion
@@ -11,40 +11,42 @@ This workspace currently provides the runnable MVP runtime foundation:
 - Trajectory, JSONL audit, and model manifest outputs
 - Task retries and wall-clock budgets
 - MVP production gates
- 
+
 ## Run the MVP
- 
+
 ```powershell
 # Build the sandbox image
 docker build -t iterexa-dev-sandbox:latest -f iterexa/sandbox/images/Dockerfile .
- 
+
 # Run the local smoke task
 .\.venv\Scripts\python.exe -m iterexa --task tasks/sample_task.json --repo . --trajectory-root .trajectories
- 
+
 # Run with audit, manifest, retries, and strict gates
 .\.venv\Scripts\python.exe -m iterexa --task tasks/sample_task.json --repo . --max-retries 1 --audit-log .audit/events.jsonl --write-manifest --manifest-root .model_registry --require-gates-pass
- 
+
 # Run tests
 .\.venv\Scripts\python.exe -m pytest
 ```
- 
+
 See [docs/mvp_validation.md](docs/mvp_validation.md) for the validation runbook.
- 
+
 > **Current limitation:** the default CLI verifier is a smoke verifier. Real acceptance commands and hidden/regression verification must replace it before external benchmark use.
- 
----
- 
+
+## Legacy Design Draft
+
+The following content is retained as historical architecture material. It contains Mermaid placeholders and conversion artifacts and is not the implementation status or authoritative API contract. Use the MVP sections and documents above for current behavior.
+
 # Model-Agnostic Post-Training Platform for Autonomous Software Engineering Agents
- 
+
 > **Working project name:** Iterexa
 > **Tagline:** Iterate. Execute. Verify. Improve.
- 
+
 ## 1. Vision
- 
+
 Iterexa is a model-agnostic post-training and runtime platform for transforming foundation models into autonomous software-engineering agents.
- 
+
 The platform is designed to support models such as:
- 
+
 - Gemma
 - Qwen
 - Llama
@@ -52,11 +54,11 @@ The platform is designed to support models such as:
 - DeepSeek
 - Phi
 - Future open-weight models
- 
+
 The objective is not simply to train a model to generate code.
- 
+
 The objective is to train models to perform the complete software-engineering loop:
- 
+
 ```text
 Understand
 ↓
@@ -77,6 +79,8 @@ Iterate
 Verify
 ↓
 Produce Validated Patch
+```
+
 2. Core Principle
 The fundamental design principle is:
 The model proposes actions. The environment executes them. The verifier determines whether the result is correct.
@@ -177,16 +181,16 @@ Mermaid diagram
 9. Agent Loop Pseudocode
 Python
 def solve(task, sandbox, model, policy):
- 
+
 state = initialize_state(task)
- 
+
 sandbox.checkout(
 repository=task.repository,
 commit=task.base_commit
 )
- 
+
 while state.steps < task.max_steps:
- 
+
 context = build_context(
 issue=task.issue,
 plan=state.plan,
@@ -194,55 +198,55 @@ repository_map=state.repository_map,
 failures=state.failures,
 recent_actions=state.recent_actions
 )
- 
+
 decision = model.next_action(
 context=context,
 tools=TOOLS
 )
- 
+
 action = policy.validate(decision.action)
- 
+
 if not action.allowed:
 state.record_policy_failure(action)
 continue
- 
+
 observation = sandbox.execute(action)
- 
+
 state.record(
 action=action,
 observation=observation
 )
- 
+
 if observation.failed:
- 
+
 state.failures.append(
 classify_failure(observation)
 )
- 
+
 state.plan = revise_plan(state)
- 
+
 continue
- 
+
 if action.tool == "task.finish":
- 
+
 verification = verify_solution(
 sandbox=sandbox,
 task=task
 )
- 
+
 if verification.passed:
- 
+
 return create_solution(
 state,
 verification
 )
- 
+
 state.record_verification_failure(
 verification
 )
- 
+
 return incomplete_solution(state)
- 
+
 10. Tool Protocol
 The model should not directly manipulate the operating system.
 Instead, it communicates through structured tools.
@@ -397,35 +401,35 @@ The strongest reward signal is executable correctness.
 Example:
 Python
 def rew**d(run):
- 
+
 if run.policy_violat**n:
 return -1.0
- 
+
 rewar**= 0.0
- 
+
 reward += 0.55 * run.h**den_test_fraction
 reward += 0**0 * run.regression_test_fraction
 ** reward += 0.08 * float(run.bui**_passed)
- 
+
 reward += 0.05 * fl**t(
 run.lint_and_types_pas**d
 )
- 
+
 reward += 0.05 * run**atch_scope_score
- 
+
 reward += 0**4 * run.reproduction_quality
- 
+
 **eward += 0.03 * run.tool_protocol**core
- 
+
 reward -= 0.08 * run.te**_deletion_fraction
- 
+
 reward -=**.05 * run.unnecessary_diff_ratio
 ** reward -= 0.03 * run.normalize**tool_cost
- 
+
 reward -= 0.03 * r**.normalized_token_cost
- 
+
 rewar**-= 0.10 * run.invalid_action_frac**on
- 
+
 return max(-1.0, min(1.0,**eward))
 16. Reward-Hacking Protection
 The agent must not be able to obtain reward by:
