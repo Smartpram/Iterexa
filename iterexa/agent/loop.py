@@ -68,6 +68,10 @@ def run_loop(
                     "step": state.steps,
                     "accepted": bool(getattr(report, "accepted", False)),
                     "patch_valid": bool(getattr(report, "patch_valid", False)),
+                    "acceptance_attempts_total": int(getattr(report, "acceptance_attempts_total", 0)),
+                    "acceptance_backoff_seconds_total": int(
+                        getattr(report, "acceptance_backoff_seconds_total", 0)
+                    ),
                 }
             )
             if getattr(report, "accepted", False) and getattr(report, "patch_valid", False):

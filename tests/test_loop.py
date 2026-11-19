@@ -134,3 +134,27 @@ def test_loop_emits_structured_events():
     assert any(event["type"] == "action_generated" for event in events)
     assert any(event["type"] == "verification" for event in events)
     assert any(event["type"] == "task_finished" and event["status"] == "accepted" for event in events)
+
+
+def test_loop_emits_verification_telemetry_fields():
+    task = {"task_id": "task-8", "issue_text": "Fix parser", "max_steps": 2}
+    events = []
+
+    result = run_loop(
+        task,
+        model_generate=lambda _: {"tool": "task.finish", "arguments": {}},
+        sandbox_execute=lambda action: {"status": "ok"},
+        verify=lambda: VerificationReport(
+            accepted=True,
+            patch_valid=True,
+            acceptance_attempts_total=4,
+            acceptance_backoff_seconds_total=9,
+        ),
+        emit_event=events.append,
+    )
+
+    assert result["status"] == "accepted"
+    verification_events = [event for event in events if event["type"] == "verification"]
+    assert verification_events
+    assert verification_events[0]["acceptance_attempts_total"] == 4
+    assert verification_events[0]["acceptance_backoff_seconds_total"] == 9

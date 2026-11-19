@@ -137,6 +137,11 @@ def test_cli_can_write_audit_log(tmp_path, capsys):
     assert parsed["status"] == "accepted"
     lines = audit_path.read_text(encoding="utf-8").strip().splitlines()
     assert lines
+    events = [json.loads(line) for line in lines]
+    verification_events = [event for event in events if event.get("type") == "verification"]
+    assert verification_events
+    assert "acceptance_attempts_total" in verification_events[0]
+    assert "acceptance_backoff_seconds_total" in verification_events[0]
 
 
 def test_cli_retries_transient_budget_exhausted(tmp_path, capsys, monkeypatch):
