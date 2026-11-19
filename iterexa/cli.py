@@ -84,6 +84,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Validate an audit JSONL file against in-stream descriptor metadata",
     )
+    parser.add_argument(
+        "--strict-audit",
+        action="store_true",
+        help="After task execution, validate --audit-log and fail on schema errors",
+    )
     return parser
 
 
@@ -200,6 +205,22 @@ def main(argv: list[str] | None = None) -> int:
         bundle = _result_bundle_from_runtime_result(result)
         manifest_path = persist_reference_run(result=bundle, output_dir=args.manifest_root)
         response["manifest_path"] = str(manifest_path)
+
+    if args.strict_audit:
+        if not args.audit_log:
+            response = {
+                "status": "audit_validation_error",
+                "message": "--strict-audit requires --audit-log",
+            }
+            print(json.dumps(response))
+            return 4
+
+        audit_response, audit_exit_code = _validate_audit_log(args.audit_log)
+        response["audit_validation"] = audit_response
+        if audit_exit_code != 0:
+            response["status"] = "audit_invalid"
+            print(json.dumps(response))
+            return 5
 
     print(json.dumps(response))
     return exit_code

@@ -24,6 +24,12 @@ Validate a JSONL audit file against the in-stream descriptor schema:
 .\.venv\Scripts\python.exe -m iterexa --validate-audit-log .audit/events.jsonl
 ```
 
+Enforce audit validity during a task run:
+
+```powershell
+.\.venv\Scripts\python.exe -m iterexa --task tasks/sample_task.json --repo . --audit-log .audit/events.jsonl --strict-audit
+```
+
 Notes:
 - `--repo` is required for local mode tool execution.
 - Sandbox mode ignores `--repo` and runs actions inside the sandbox.

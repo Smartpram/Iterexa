@@ -56,6 +56,14 @@ Exit codes:
 - `3`: audit log invalid against descriptor metadata
 - `4`: audit validation error (missing file or malformed JSON)
 
+Strict mode during task execution:
+
+```powershell
+.\.venv\Scripts\python.exe -m iterexa --task tasks/sample_task.json --repo . --audit-log .audit/events.jsonl --strict-audit
+```
+
+- `5`: task run completed but strict audit validation failed
+
 ## MVP exit indicators
 
 - No critical policy violations

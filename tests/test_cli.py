@@ -349,3 +349,96 @@ def test_cli_validate_audit_log_reports_missing_descriptor(tmp_path, capsys):
     parsed = json.loads(capsys.readouterr().out)
     assert parsed["status"] == "audit_invalid"
     assert parsed["error_count"] == 1
+
+
+def test_cli_strict_audit_requires_audit_log(tmp_path, capsys):
+    payload = {
+        "task_id": "task-cli-strict-missing",
+        "issue_text": "Smoke task",
+        "repository_url": "https://github.com/example/project.git",
+        "base_commit": "abc123",
+        "acceptance_commands": ["python -c \"print('ok')\""],
+        "max_steps": 2,
+    }
+    task_path = tmp_path / "task-strict-missing.json"
+    task_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    code = cli.main([
+        "--task",
+        str(task_path),
+        "--repo",
+        str(tmp_path),
+        "--strict-audit",
+    ])
+
+    assert code == 4
+    parsed = json.loads(capsys.readouterr().out)
+    assert parsed["status"] == "audit_validation_error"
+
+
+def test_cli_strict_audit_succeeds_with_valid_audit_log(tmp_path, capsys):
+    payload = {
+        "task_id": "task-cli-strict-ok",
+        "issue_text": "Smoke task",
+        "repository_url": "https://github.com/example/project.git",
+        "base_commit": "abc123",
+        "acceptance_commands": ["python -c \"print('ok')\""],
+        "max_steps": 2,
+    }
+    task_path = tmp_path / "task-strict-ok.json"
+    task_path.write_text(json.dumps(payload), encoding="utf-8")
+    audit_path = tmp_path / "audit" / "strict-ok.jsonl"
+
+    code = cli.main([
+        "--task",
+        str(task_path),
+        "--repo",
+        str(tmp_path),
+        "--audit-log",
+        str(audit_path),
+        "--strict-audit",
+    ])
+
+    assert code == 0
+    parsed = json.loads(capsys.readouterr().out)
+    assert parsed["status"] == "accepted"
+    assert parsed["audit_validation"]["status"] == "audit_valid"
+
+
+def test_cli_strict_audit_fails_with_invalid_audit_log(tmp_path, capsys, monkeypatch):
+    payload = {
+        "task_id": "task-cli-strict-bad",
+        "issue_text": "Smoke task",
+        "repository_url": "https://github.com/example/project.git",
+        "base_commit": "abc123",
+        "acceptance_commands": ["python -c \"print('ok')\""],
+        "max_steps": 2,
+    }
+    task_path = tmp_path / "task-strict-bad.json"
+    task_path.write_text(json.dumps(payload), encoding="utf-8")
+    audit_path = tmp_path / "audit" / "strict-bad.jsonl"
+
+    real_emit = cli.JsonlAuditLogger.emit
+
+    def _broken_emit(self, event: dict) -> None:
+        if event.get("type") != "audit_schema_descriptor":
+            event = dict(event)
+            event.pop("task_id", None)
+        real_emit(self, event)
+
+    monkeypatch.setattr(cli.JsonlAuditLogger, "emit", _broken_emit)
+
+    code = cli.main([
+        "--task",
+        str(task_path),
+        "--repo",
+        str(tmp_path),
+        "--audit-log",
+        str(audit_path),
+        "--strict-audit",
+    ])
+
+    assert code == 5
+    parsed = json.loads(capsys.readouterr().out)
+    assert parsed["status"] == "audit_invalid"
+    assert parsed["audit_validation"]["status"] == "audit_invalid"
