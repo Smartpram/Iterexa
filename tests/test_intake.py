@@ -137,3 +137,29 @@ def test_intake_rejects_excessive_acceptance_retry_backoff():
                 "acceptance_command_retry_backoff_seconds": 61,
             }
         )
+
+
+def test_intake_rejects_invalid_hidden_test_commands():
+    with pytest.raises(ValueError, match="hidden_test_commands"):
+        validate_task_payload(
+            {
+                "task_id": "task-hidden-invalid",
+                "issue_text": "Fix parser",
+                "repository_url": "https://github.com/example/project.git",
+                "base_commit": "abc123",
+                "hidden_test_commands": [""],
+            }
+        )
+
+
+def test_intake_rejects_invalid_regression_test_commands():
+    with pytest.raises(ValueError, match="regression_test_commands"):
+        validate_task_payload(
+            {
+                "task_id": "task-regression-invalid",
+                "issue_text": "Fix parser",
+                "repository_url": "https://github.com/example/project.git",
+                "base_commit": "abc123",
+                "regression_test_commands": "pytest -q",
+            }
+        )

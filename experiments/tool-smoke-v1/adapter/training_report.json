@@ -1,0 +1,14 @@
+{
+  "status": "failed",
+  "return_code": 1,
+  "stdout": "",
+  "stderr": "Traceback (most recent call last):\n  File \"C:\\Data\\Iterexa\\experiments\\tool-smoke-v1\\adapter\\smoke_train.py\", line 17, in <module>\n    tokenizer = AutoTokenizer.from_pretrained(base_model)\n  File \"C:\\Data\\Iterexa\\.venv\\Lib\\site-packages\\transformers\\models\\auto\\tokenization_auto.py\", line 1015, in from_pretrained\n    return tokenizer_class.from_pretrained(pretrained_model_name_or_path, *inputs, **kwargs)\n           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Data\\Iterexa\\.venv\\Lib\\site-packages\\transformers\\tokenization_utils_base.py\", line 1777, in from_pretrained\n    return cls._from_pretrained(\n           ~~~~~~~~~~~~~~~~~~~~^\n        resolved_vocab_files,\n        ^^^^^^^^^^^^^^^^^^^^^\n    ...<8 lines>...\n        **kwargs,\n        ^^^^^^^^^\n    )\n    ^\n  File \"C:\\Data\\Iterexa\\.venv\\Lib\\site-packages\\transformers\\tokenization_utils_base.py\", line 1971, in _from_pretrained\n    tokenizer = cls(*init_inputs, **init_kwargs)\n  File \"C:\\Data\\Iterexa\\.venv\\Lib\\site-packages\\transformers\\tokenization_utils_tokenizers.py\", line 422, in __init__\n    raise ValueError(\n    ...<5 lines>...\n    )\nValueError: Couldn't instantiate the backend tokenizer from one of: \n(1) a `tokenizers` library serialization file, \n(2) a slow tokenizer instance to convert or \n(3) an equivalent slow tokenizer class to instantiate and convert. \nYou need to have sentencepiece or tiktoken installed to convert a slow tokenizer to a fast one.\n",
+  "config": {
+    "base_model": "",
+    "dataset_path": "C:\\Data\\Iterexa\\datasets\\tool-smoke-v1.jsonl",
+    "output_dir": "C:\\Data\\Iterexa\\experiments\\tool-smoke-v1\\adapter",
+    "seed": 42,
+    "max_steps": 20,
+    "learning_rate": 0.0002
+  }
+}

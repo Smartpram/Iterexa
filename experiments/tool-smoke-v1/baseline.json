@@ -1,0 +1,65 @@
+{
+  "benchmark": "iterexa-tool-smoke-v1",
+  "seed": 42,
+  "elapsed_seconds": 0.0,
+  "total": 5,
+  "passed": 1,
+  "pass_rate": 0.2,
+  "rows": [
+    {
+      "task_id": "smoke-001",
+      "status": "fail",
+      "tool_match": false,
+      "argument_match": false,
+      "generated": {
+        "tool": "task.finish",
+        "arguments": {},
+        "prompt": "Find the implementation of validate_action in the repository."
+      }
+    },
+    {
+      "task_id": "smoke-002",
+      "status": "fail",
+      "tool_match": false,
+      "argument_match": false,
+      "generated": {
+        "tool": "task.finish",
+        "arguments": {},
+        "prompt": "Read iterexa/tools/policy.py between lines 1 and 80."
+      }
+    },
+    {
+      "task_id": "smoke-003",
+      "status": "fail",
+      "tool_match": false,
+      "argument_match": true,
+      "generated": {
+        "tool": "task.finish",
+        "arguments": {},
+        "prompt": "Show the repository diff after edits."
+      }
+    },
+    {
+      "task_id": "smoke-004",
+      "status": "fail",
+      "tool_match": false,
+      "argument_match": false,
+      "generated": {
+        "tool": "task.finish",
+        "arguments": {},
+        "prompt": "Run the pytest acceptance profile."
+      }
+    },
+    {
+      "task_id": "smoke-005",
+      "status": "pass",
+      "tool_match": true,
+      "argument_match": true,
+      "generated": {
+        "tool": "task.finish",
+        "arguments": {},
+        "prompt": "Finish the task after verification succeeds."
+      }
+    }
+  ]
+}

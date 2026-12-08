@@ -28,12 +28,55 @@ def verify_in_repository(dispatcher, task: dict) -> VerificationReport:
             acceptance_backoff_seconds_total=backoff_seconds_total,
         )
 
+    diff_observation = dispatcher.execute({"tool": "repo.diff", "arguments": {}}, task)
+    unified_diff = str(diff_observation.get("diff", "")).strip()
+    patch_valid = bool(unified_diff)
+
+    if not patch_valid:
+        return VerificationReport(
+            accepted=False,
+            hidden_tests_passed=True,
+            regression_tests_passed=True,
+            patch_valid=False,
+            details="acceptance commands passed but no repository patch was produced",
+            acceptance_attempts_total=attempts_total,
+            acceptance_backoff_seconds_total=backoff_seconds_total,
+        )
+
+    hidden_passed = True
+    for command in task.get("hidden_test_commands", []):
+        observation = dispatcher.execute(
+            {"tool": "shell.exec", "arguments": {"argv": ["/bin/sh", "-lc", command]}},
+            task,
+        )
+        if observation.get("status") != "ok":
+            hidden_passed = False
+            break
+
+    regression_passed = True
+    for command in task.get("regression_test_commands", []):
+        observation = dispatcher.execute(
+            {"tool": "shell.exec", "arguments": {"argv": ["/bin/sh", "-lc", command]}},
+            task,
+        )
+        if observation.get("status") != "ok":
+            regression_passed = False
+            break
+
+    has_extra_verification = bool(task.get("hidden_test_commands", [])) or bool(task.get("regression_test_commands", []))
+    details = (
+        "all configured verification commands passed"
+        if has_extra_verification and hidden_passed and regression_passed
+        else "acceptance commands passed" if hidden_passed and regression_passed
+        else "configured hidden/regression verification failed"
+    )
+
     return VerificationReport(
-        accepted=True,
-        hidden_tests_passed=True,
-        regression_tests_passed=True,
+        accepted=hidden_passed and regression_passed,
+        hidden_tests_passed=hidden_passed,
+        regression_tests_passed=regression_passed,
         patch_valid=True,
-        details="acceptance commands passed",
+        details=details,
         acceptance_attempts_total=attempts_total,
         acceptance_backoff_seconds_total=backoff_seconds_total,
     )
@@ -85,12 +128,33 @@ def verify_in_sandbox(sandbox, sandbox_id: str, task: dict) -> VerificationRepor
 
     snapshot = sandbox.snapshot(sandbox_id)
     patch_valid = bool(snapshot.get("unified_diff"))
+
+    hidden_passed = True
+    for command in task.get("hidden_test_commands", []):
+        observation = sandbox.execute(
+            sandbox_id,
+            {"tool": "shell.exec", "arguments": {"argv": ["/bin/sh", "-lc", command], "timeout": timeout_seconds}},
+        )
+        if observation.get("status") != "ok":
+            hidden_passed = False
+            break
+
+    regression_passed = True
+    for command in task.get("regression_test_commands", []):
+        observation = sandbox.execute(
+            sandbox_id,
+            {"tool": "shell.exec", "arguments": {"argv": ["/bin/sh", "-lc", command], "timeout": timeout_seconds}},
+        )
+        if observation.get("status") != "ok":
+            regression_passed = False
+            break
+
     return VerificationReport(
-        accepted=patch_valid,
-        hidden_tests_passed=True,
-        regression_tests_passed=True,
+        accepted=patch_valid and hidden_passed and regression_passed,
+        hidden_tests_passed=hidden_passed,
+        regression_tests_passed=regression_passed,
         patch_valid=patch_valid,
-        details="acceptance commands passed",
+        details="all configured verification commands passed" if patch_valid and hidden_passed and regression_passed else "configured hidden/regression or patch verification failed",
         acceptance_attempts_total=attempts_total,
         acceptance_backoff_seconds_total=backoff_seconds_total,
     )

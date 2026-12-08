@@ -22,6 +22,7 @@ def test_cli_runs_task_and_writes_trajectory(tmp_path, capsys):
         str(tmp_path),
         "--trajectory-root",
         str(tmp_path / "traces"),
+        "--smoke-verify",
     ])
 
     assert code == 0
@@ -60,8 +61,6 @@ def test_cli_sandbox_mode_routes_to_sandbox_runtime(tmp_path, capsys, monkeypatc
     code = cli.main([
         "--task",
         str(task_path),
-        "--repo",
-        str(tmp_path),
         "--mode",
         "sandbox",
         "--docker-image",
@@ -76,7 +75,33 @@ def test_cli_sandbox_mode_routes_to_sandbox_runtime(tmp_path, capsys, monkeypatc
     assert parsed["status"] == "accepted"
 
 
-def test_cli_can_persist_manifest(tmp_path, capsys):
+def test_cli_local_mode_requires_repo(tmp_path):
+    payload = {
+        "task_id": "task-cli-local-needs-repo",
+        "issue_text": "Local mode requires repo",
+        "repository_url": "https://github.com/example/project.git",
+        "base_commit": "abc123",
+        "acceptance_commands": ["python -c \"print('ok')\""],
+        "max_steps": 2,
+    }
+    task_path = tmp_path / "task-local-needs-repo.json"
+    task_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    try:
+        cli.main([
+            "--task",
+            str(task_path),
+            "--mode",
+            "local",
+        ])
+    except ValueError as exc:
+        assert "--repo is required in local mode" in str(exc)
+        return
+
+    raise AssertionError("expected local mode to require --repo")
+
+
+def test_cli_can_persist_manifest(tmp_path, capsys, monkeypatch):
     payload = {
         "task_id": "task-cli-manifest",
         "issue_text": "Smoke task",
@@ -88,6 +113,13 @@ def test_cli_can_persist_manifest(tmp_path, capsys):
     task_path = tmp_path / "task-manifest.json"
     task_path.write_text(json.dumps(payload), encoding="utf-8")
 
+    monkeypatch.setenv("ITEREXA_MODEL_FAMILY", "gemma")
+    monkeypatch.setenv("ITEREXA_MODEL_CHECKPOINT", "google/gemma-3-27b-it")
+    monkeypatch.setenv("ITEREXA_MODEL_REVISION", "0123456789abcdef")
+    monkeypatch.setenv("ITEREXA_TOKENIZER_REVISION", "abcdef0123456789")
+    monkeypatch.setenv("ITEREXA_MODEL_LICENSE_SOURCE", "https://example.test/model-license")
+    monkeypatch.setenv("ITEREXA_ACCEPTED_TERMS_RECORD", "terms-record-v1.json")
+
     code = cli.main([
         "--task",
         str(task_path),
@@ -98,6 +130,7 @@ def test_cli_can_persist_manifest(tmp_path, capsys):
         "--write-manifest",
         "--manifest-root",
         str(tmp_path / "registry"),
+        "--smoke-verify",
     ])
 
     assert code == 0
@@ -129,6 +162,7 @@ def test_cli_can_write_audit_log(tmp_path, capsys):
         str(tmp_path / "traces"),
         "--audit-log",
         str(audit_path),
+        "--smoke-verify",
     ])
 
     assert code == 0
@@ -397,6 +431,7 @@ def test_cli_strict_audit_succeeds_with_valid_audit_log(tmp_path, capsys):
         "--audit-log",
         str(audit_path),
         "--strict-audit",
+        "--smoke-verify",
     ])
 
     assert code == 0

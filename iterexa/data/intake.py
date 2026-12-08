@@ -49,4 +49,12 @@ def validate_task_payload(payload: dict) -> Task:
         raise ValueError("acceptance_command_retry_backoff_seconds must be non-negative")
     if task.acceptance_command_retry_backoff_seconds > 60:
         raise ValueError("acceptance_command_retry_backoff_seconds must be <= 60")
+
+    for field_name in ("hidden_test_commands", "regression_test_commands"):
+        commands = getattr(task, field_name)
+        if not isinstance(commands, list):
+            raise ValueError(f"{field_name} must be a list")
+        if any(not isinstance(command, str) or not command.strip() for command in commands):
+            raise ValueError(f"{field_name} must contain only non-empty strings")
+
     return task

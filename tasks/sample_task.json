@@ -3,13 +3,8 @@
   "issue_text": "Inspect the parser module and verify baseline behavior.",
   "repository_url": "https://github.com/example/project.git",
   "base_commit": "abc123",
-  "forbidden_paths": [
-    "infra/prod/**",
-    ".github/workflows/**"
-  ],
-  "acceptance_commands": [
-    "pytest -q"
-  ],
+  "forbidden_paths": ["infra/prod/**", ".github/workflows/**"],
+  "acceptance_commands": ["pytest -q"],
   "acceptance_command_timeout_seconds": 300,
   "acceptance_command_retries": 1,
   "acceptance_command_retry_backoff_seconds": 2,

@@ -83,7 +83,14 @@ def test_intake_service_supports_sandbox_mode(tmp_path):
     assert response.patch.files_changed_estimate == 1
 
 
-def test_intake_service_can_persist_manifest(tmp_path):
+def test_intake_service_can_persist_manifest(tmp_path, monkeypatch):
+    monkeypatch.setenv("ITEREXA_MODEL_FAMILY", "gemma")
+    monkeypatch.setenv("ITEREXA_MODEL_CHECKPOINT", "google/gemma-3-27b-it")
+    monkeypatch.setenv("ITEREXA_MODEL_REVISION", "0123456789abcdef")
+    monkeypatch.setenv("ITEREXA_TOKENIZER_REVISION", "abcdef0123456789")
+    monkeypatch.setenv("ITEREXA_MODEL_LICENSE_SOURCE", "https://example.test/model-license")
+    monkeypatch.setenv("ITEREXA_ACCEPTED_TERMS_RECORD", "terms-record-v1.json")
+
     service = IntakeService(
         model_generate=lambda messages: {"tool": "task.finish", "arguments": {}},
         verify=lambda: VerificationReport(accepted=True, patch_valid=True),

@@ -7,6 +7,20 @@ from iterexa.evaluation.gates import evaluate_mvp_gates
 from iterexa.models.registry import ModelManifest
 
 
+def _validate_model_provenance(model: ModelManifest) -> None:
+    required_fields = (
+        ("family", model.family),
+        ("checkpoint", model.checkpoint),
+        ("revision", model.revision),
+        ("tokenizer_revision", model.tokenizer_revision),
+        ("license_source", model.license_source),
+        ("accepted_terms_record", model.accepted_terms_record),
+    )
+    missing = [name for name, value in required_fields if not value or value in {"PIN_EXACT_REVISION", "CHECKPOINT_REPOSITORY", "REQUIRED"}]
+    if missing:
+        raise ValueError("model provenance is incomplete; missing or placeholder fields: " + ", ".join(missing))
+
+
 def write_run_manifest(
     *,
     model: ModelManifest,
@@ -35,6 +49,8 @@ def write_run_manifest(
             "accepted_terms_record": model.accepted_terms_record,
         },
     }
+
+    _validate_model_provenance(model)
 
     path = root / f"{run_name}.json"
     path.write_text(json.dumps(payload, indent=2), encoding="utf-8")

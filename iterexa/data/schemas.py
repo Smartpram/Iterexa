@@ -10,6 +10,8 @@ class Task:
     allowed_paths: list[str] = field(default_factory=lambda: ["**"])
     forbidden_paths: list[str] = field(default_factory=list)
     acceptance_commands: list[str] = field(default_factory=list)
+    hidden_test_commands: list[str] = field(default_factory=list)
+    regression_test_commands: list[str] = field(default_factory=list)
     acceptance_command_timeout_seconds: int = 300
     acceptance_command_retries: int = 0
     acceptance_command_retry_backoff_seconds: int = 0

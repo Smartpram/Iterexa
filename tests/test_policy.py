@@ -46,3 +46,21 @@ def test_rejects_forbidden_git_subcommand():
 def test_accepts_allowed_git_subcommand():
     action = {"tool": "shell.exec", "arguments": {"argv": ["git", "status"]}}
     assert validate_action(action, {}) == action
+
+
+def test_rejects_shell_metacharacters():
+    action = {"tool": "shell.exec", "arguments": {"argv": ["python", "-c", "print('x') ; rm -rf /"]}}
+    with pytest.raises(PolicyViolation, match="metacharacters"):
+        validate_action(action, {})
+
+
+def test_rejects_empty_patch_old_text():
+    action = {"tool": "repo.apply_patch", "arguments": {"path": "src/a.py", "old_text": "", "new_text": "x"}}
+    with pytest.raises(PolicyViolation, match="non-empty old_text"):
+        validate_action(action, {})
+
+
+def test_rejects_path_outside_allowed_paths():
+    action = {"tool": "repo.read", "arguments": {"path": "infra/a.py"}}
+    with pytest.raises(PolicyViolation, match="outside allowed_paths"):
+        validate_action(action, {"allowed_paths": ["src/**"]})

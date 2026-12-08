@@ -31,7 +31,7 @@ def _default_verify() -> VerificationReport:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run one Iterexa MVP task payload")
     parser.add_argument("--task", required=False, help="Path to task payload JSON")
-    parser.add_argument("--repo", required=False, help="Repository root path for tool execution")
+    parser.add_argument("--repo", required=False, help="Repository root path for local mode tool execution")
     parser.add_argument(
         "--mode",
         choices=("local", "sandbox"),
@@ -154,8 +154,11 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(response))
         return exit_code
 
-    if not args.task or not args.repo:
-        raise ValueError("--task and --repo are required unless --validate-audit-log is used")
+    if not args.task:
+        raise ValueError("--task is required unless --validate-audit-log is used")
+
+    if args.mode == "local" and not args.repo:
+        raise ValueError("--repo is required in local mode")
 
     payload = json.loads(Path(args.task).read_text(encoding="utf-8"))
     audit_logger = JsonlAuditLogger(args.audit_log) if args.audit_log else None

@@ -13,7 +13,7 @@ Run one task with local tool dispatch:
 Run one task through Docker sandbox provider:
 
 ```powershell
-.\.venv\Scripts\python.exe -m iterexa --task tasks/sample_task.json --repo . --mode sandbox --docker-image iterexa-dev-sandbox:latest --trajectory-root .trajectories
+.\.venv\Scripts\python.exe -m iterexa --task tasks/sample_task.json --mode sandbox --docker-image iterexa-dev-sandbox:latest --trajectory-root .trajectories
 ```
 
 ## Validate audit log
@@ -31,6 +31,7 @@ Enforce audit validity during a task run:
 ```
 
 Notes:
+
 - `--repo` is required for local mode tool execution.
 - Sandbox mode ignores `--repo` and runs actions inside the sandbox.
 - The command prints JSON with `status` and `trajectory_path`.

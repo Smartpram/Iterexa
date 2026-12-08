@@ -2,13 +2,15 @@ from iterexa.verifier.runtime import verify_in_repository, verify_in_sandbox
 
 
 class _FakeDispatcher:
-    def __init__(self, observation: dict):
-        self.observation = observation
+    def __init__(self, observation: dict | list[dict]):
+        self.observations = observation if isinstance(observation, list) else [observation]
         self.calls = []
 
     def execute(self, action: dict, task: dict | None = None) -> dict:
         self.calls.append((action, task))
-        return self.observation
+        if len(self.observations) > 1:
+            return self.observations.pop(0)
+        return self.observations[0]
 
 
 class _FakeSandbox:
@@ -39,7 +41,10 @@ def test_verify_in_repository_requires_acceptance_commands():
 
 def test_verify_in_repository_returns_accepted_on_success():
     dispatcher = _FakeDispatcher(
-        {"status": "ok", "exit_code": 0, "attempts_total": 2, "backoff_seconds_total": 3}
+        [
+            {"status": "ok", "exit_code": 0, "attempts_total": 2, "backoff_seconds_total": 3},
+            {"status": "ok", "diff": "diff --git a/x b/x\n"},
+        ]
     )
     task = {"task_id": "t2", "acceptance_commands": ["pytest -q"]}
 
@@ -53,6 +58,7 @@ def test_verify_in_repository_returns_accepted_on_success():
     assert report.acceptance_attempts_total == 2
     assert report.acceptance_backoff_seconds_total == 3
     assert dispatcher.calls[0][0]["tool"] == "test.run"
+    assert dispatcher.calls[1][0]["tool"] == "repo.diff"
 
 
 def test_verify_in_repository_returns_rejected_on_failure():
@@ -68,6 +74,65 @@ def test_verify_in_repository_returns_rejected_on_failure():
     assert "exit_code=1" in report.details
     assert report.acceptance_attempts_total == 3
     assert report.acceptance_backoff_seconds_total == 6
+
+
+def test_verify_in_repository_rejects_success_without_patch():
+    dispatcher = _FakeDispatcher(
+        [
+            {"status": "ok", "exit_code": 0, "attempts_total": 1, "backoff_seconds_total": 0},
+            {"status": "ok", "diff": ""},
+        ]
+    )
+    task = {"task_id": "t7", "acceptance_commands": ["pytest -q"]}
+
+    report = verify_in_repository(dispatcher, task)
+
+    assert report.accepted is False
+    assert report.patch_valid is False
+    assert "no repository patch" in report.details
+
+
+def test_verify_in_repository_runs_hidden_and_regression_commands():
+    dispatcher = _FakeDispatcher(
+        [
+            {"status": "ok", "exit_code": 0, "attempts_total": 1, "backoff_seconds_total": 0},
+            {"status": "ok", "diff": "diff --git a/x b/x\n"},
+            {"status": "ok"},
+            {"status": "ok"},
+        ]
+    )
+    task = {
+        "task_id": "t-hidden-regression-ok",
+        "acceptance_commands": ["pytest -q"],
+        "hidden_test_commands": ["pytest -q hidden"],
+        "regression_test_commands": ["pytest -q regression"],
+    }
+
+    report = verify_in_repository(dispatcher, task)
+
+    assert report.accepted is True
+    assert report.hidden_tests_passed is True
+    assert report.regression_tests_passed is True
+
+
+def test_verify_in_repository_rejects_hidden_verification_failure():
+    dispatcher = _FakeDispatcher(
+        [
+            {"status": "ok", "exit_code": 0, "attempts_total": 1, "backoff_seconds_total": 0},
+            {"status": "ok", "diff": "diff --git a/x b/x\n"},
+            {"status": "error", "exit_code": 1},
+        ]
+    )
+    task = {
+        "task_id": "t-hidden-regression-fail",
+        "acceptance_commands": ["pytest -q"],
+        "hidden_test_commands": ["pytest -q hidden"],
+    }
+
+    report = verify_in_repository(dispatcher, task)
+
+    assert report.accepted is False
+    assert report.hidden_tests_passed is False
 
 
 def test_verify_in_sandbox_retries_and_succeeds():

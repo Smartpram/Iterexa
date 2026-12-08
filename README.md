@@ -38,7 +38,7 @@ docker build -t iterexa-dev-sandbox:latest -f iterexa/sandbox/images/Dockerfile 
 
 See [docs/mvp_validation.md](docs/mvp_validation.md) for the validation runbook.
 
-> **Current limitation:** local and sandbox runs execute task acceptance commands, but hidden/regression verification is still represented by MVP placeholders. Production benchmark use still requires dedicated hidden/regression verification infrastructure.
+> Hidden and regression verification is task-configurable. Local and Docker verifiers execute configured suites and require them to pass along with acceptance and patch validation.
 
 ## Legacy Design Draft
 
@@ -90,105 +90,105 @@ Produce Validated Patch
 ```
 
 2. Core Principle
-The fundamental design principle is:
-The model proposes actions. The environment executes them. The verifier determines whether the result is correct.
-The model should never be the final authority on whether its own solution works.
-Correctness comes from executable evidence:
-compilation
-tests
-regression tests
-static analysis
-type checking
-security checks
-hidden tests
-patch validation
+   The fundamental design principle is:
+   The model proposes actions. The environment executes them. The verifier determines whether the result is correct.
+   The model should never be the final authority on whether its own solution works.
+   Correctness comes from executable evidence:
+   compilation
+   tests
+   regression tests
+   static analysis
+   type checking
+   security checks
+   hidden tests
+   patch validation
 3. High-Level Architecture
-Mermaid diagram
+   Mermaid diagram
 4. Complete Platform Architecture
-Mermaid diagram
+   Mermaid diagram
 5. Training Architecture
-The runtime and training environments should use the same tool protocol and sandbox contract.
-Mermaid diagram
+   The runtime and training environments should use the same tool protocol and sandbox contract.
+   Mermaid diagram
 6. Post-Training Pipeline
-Plain Text
-Foundation Model
-│
-▼
-┌──────────────────────┐
-│ Tool-Use SFT │
-│ │
-│ Learn: │
-│ - search │
-│ - read │
-│ - patch │
-│ - shell │
-│ - tests │
-└──────────┬───────────┘
-│
-▼
-┌──────────────────────┐
-│ Repository SFT │
-│ │
-│ Learn: │
-│ - issue analysis │
-│ - repo navigation │
-│ - debugging │
-│ - multi-file edits │
-└──────────┬───────────┘
-│
-▼
-┌──────────────────────┐
-│ Preference Training │
-│ │
-│ Prefer: │
-│ - smaller patches │
-│ - safer actions │
-│ - better plans │
-│ - fewer tool calls │
-└──────────┬───────────┘
-│
-▼
-┌──────────────────────┐
-│ Execution-Based RL │
-│ │
-│ Reward: │
-│ - tests pass │
-│ - build passes │
-│ - no regressions │
-│ - issue resolved │
-└──────────┬───────────┘
-│
-▼
-Autonomous SWE Agent
+   Plain Text
+   Foundation Model
+   │
+   ▼
+   ┌──────────────────────┐
+   │ Tool-Use SFT │
+   │ │
+   │ Learn: │
+   │ - search │
+   │ - read │
+   │ - patch │
+   │ - shell │
+   │ - tests │
+   └──────────┬───────────┘
+   │
+   ▼
+   ┌──────────────────────┐
+   │ Repository SFT │
+   │ │
+   │ Learn: │
+   │ - issue analysis │
+   │ - repo navigation │
+   │ - debugging │
+   │ - multi-file edits │
+   └──────────┬───────────┘
+   │
+   ▼
+   ┌──────────────────────┐
+   │ Preference Training │
+   │ │
+   │ Prefer: │
+   │ - smaller patches │
+   │ - safer actions │
+   │ - better plans │
+   │ - fewer tool calls │
+   └──────────┬───────────┘
+   │
+   ▼
+   ┌──────────────────────┐
+   │ Execution-Based RL │
+   │ │
+   │ Reward: │
+   │ - tests pass │
+   │ - build passes │
+   │ - no regressions │
+   │ - issue resolved │
+   └──────────┬───────────┘
+   │
+   ▼
+   Autonomous SWE Agent
 7. Training Curriculum
-Stage	Training Objective	Required
-Stage 0	Prompt-only baseline	Yes
-Stage 1	Tool-use SFT	Yes
-Stage 2	Repository trajectory SFT	Yes
-Stage 3	Preference optimization	Recommended
-Stage 4	Execution-based RL	Recommended
-Stage 5	Domain adaptation	Optional
-Stage 6	Full fine-tuning	Optional
-Recommended progression:
-Plain Text
-Tool Microtasks
-↓
-Single File Fix
-↓
-Test Failure Repair
-↓
-Multi-File Issue
-↓
-Repository Navigation
-↓
-Long-Horizon Debugging
-↓
-Full SWE Issue Resolution
+   Stage Training Objective Required
+   Stage 0 Prompt-only baseline Yes
+   Stage 1 Tool-use SFT Yes
+   Stage 2 Repository trajectory SFT Yes
+   Stage 3 Preference optimization Recommended
+   Stage 4 Execution-based RL Recommended
+   Stage 5 Domain adaptation Optional
+   Stage 6 Full fine-tuning Optional
+   Recommended progression:
+   Plain Text
+   Tool Microtasks
+   ↓
+   Single File Fix
+   ↓
+   Test Failure Repair
+   ↓
+   Multi-File Issue
+   ↓
+   Repository Navigation
+   ↓
+   Long-Horizon Debugging
+   ↓
+   Full SWE Issue Resolution
 8. Agent Runtime Loop
-Mermaid diagram
+   Mermaid diagram
 9. Agent Loop Pseudocode
-Python
-def solve(task, sandbox, model, policy):
+   Python
+   def solve(task, sandbox, model, policy):
 
 state = initialize_state(task)
 
@@ -256,37 +256,40 @@ verification
 return incomplete_solution(state)
 
 10. Tool Protocol
-The model should not directly manipulate the operating system.
-Instead, it communicates through structured tools.
-Example:
-JSON
-{
-"action_id": "action-42",
-"tool": "repo.apply_patch",
-"arguments": {
-"patch": "*** Begin Patch\n...",
-**"expected_file_hashes": {
-"**c/parser.py": "sha256:..."
-}
-**}
-}
-Core tools:
-Plain Text
-rep**list_tree
-repo.search
-repo.read
-r**o.apply_patch
-repo.diff
+    The model should not directly manipulate the operating system.
+    Instead, it communicates through structured tools.
+    Example:
+    JSON
+    {
+    "action_id": "action-42",
+    "tool": "repo.apply_patch",
+    "arguments": {
+    "patch": "**\* Begin Patch\n...",
+    **"expected_file_hashes": {
+    "**c/parser.py": "sha256:..."
+    }
+    **}
+    }
+    Core tools:
+    Plain Text
+    rep**list_tree
+    repo.search
+    repo.read
+    r**o.apply_patch
+    repo.diff
+
  
-shell.ex**
+shell.ex\*\*
+
  
 test.run
+
  
 git.status
 git.diff
+
  
-**sk.finish
-11. Repository Understanding
+**sk.finish 11. Repository Understanding
 The agent should maintain a lightweight repository map.
 Example:
 Plain Text
@@ -311,34 +314,33 @@ Failing tests
 Recent edits
 Build/test output
 Repository instructions
-Avoid repeatedly sending the entire repository to the model.
-12. Training Data
+Avoid repeatedly sending the entire repository to the model. 12. Training Data
 The highest-value training examples are:
 Plain Text
 Issue
-+
-Repository** +
-Agent Actions
-+
-Tool Results** +
-Patch
-+
-Test Results
-+
-Fin** Outcome
-Example trajectory:
-JSON
-{
-"task_id": "repo_issu**123",
+
+- Repository\*\* +
+  Agent Actions
+- Tool Results\*\* +
+  Patch
+- Test Results
+- Fin** Outcome
+  Example trajectory:
+  JSON
+  {
+  "task_id": "repo_issu**123",
+
  
 "repository": {
 "nam**: "example/project",
 "commit"**"abc123"
 },
+
  
-"issue": "Parser**ails when ...",
+"issue": "Parser\*\*ails when ...",
+
  
-"trajectory": ** {
+"trajectory": \*\* {
 "step": 1,
 "action": {
 "tool": "repo.search",
@@ -347,6 +349,7 @@ JSON
 }
 }
 },
+
  
 {
 "step": 2,
@@ -358,13 +361,13 @@ JSON
 }
 }
 ],
+
  
 **verification": {
 "tests_passe**: 412,
 "tests_failed": 0
 },** "reward": 1.0
-}
-13. Training Data Sources
+} 13. Training Data Sources
 Potential sources:
 Human Software Engineering Data
 Plain Text
@@ -400,46 +403,43 @@ Verify
 **
 Keep only verified trajectories
 **
-Never train blindly on teacher-generated reasoning.
-14. Data Quality Pipeline
+Never train blindly on teacher-generated reasoning. 14. Data Quality Pipeline
 Mermaid diagram
-No diagram type detected matching given configuration for text: fl**chart LR RAW["Raw Repository Data"] LICENSE["License / Provenance Check"] DEDUP["Deduplication"] CONTAM["Benchmark Contamination Scan"] EXEC**Execute Task"] VERIFY["Verify Outcome"] QUALITY["Quality Filter"] DATASET["Training Dataset"] RAW --> LICENSE LICE**E --> DEDUP DEDUP --> CONTAM ** CONTAM --> EXEC EXEC --> VE**FY VERIFY --> QUALITY QUA**TY --> DATASET
-15. Execution-Based Reward
+No diagram type detected matching given configuration for text: fl**chart LR RAW["Raw Repository Data"] LICENSE["License / Provenance Check"] DEDUP["Deduplication"] CONTAM["Benchmark Contamination Scan"] EXEC**Execute Task"] VERIFY["Verify Outcome"] QUALITY["Quality Filter"] DATASET["Training Dataset"] RAW --> LICENSE LICE**E --> DEDUP DEDUP --> CONTAM ** CONTAM --> EXEC EXEC --> VE**FY VERIFY --> QUALITY QUA**TY --> DATASET 15. Execution-Based Reward
 The strongest reward signal is executable correctness.
 Example:
 Python
 def rew**d(run):
 
-if run.policy_violat**n:
+if run.policy_violat\*\*n:
 return -1.0
 
-rewar**= 0.0
+rewar\*\*= 0.0
 
-reward += 0.55 * run.h**den_test_fraction
-reward += 0**0 * run.regression_test_fraction
-** reward += 0.08 * float(run.bui**_passed)
+reward += 0.55 _ run.h**den_test_fraction
+reward += 0**0 _ run.regression_test_fraction
+** reward += 0.08 \* float(run.bui**\_passed)
 
-reward += 0.05 * fl**t(
+reward += 0.05 \* fl**t(
 run.lint_and_types_pas**d
 )
 
-reward += 0.05 * run**atch_scope_score
+reward += 0.05 \* run\*\*atch_scope_score
 
-reward += 0**4 * run.reproduction_quality
+reward += 0\*_4 _ run.reproduction_quality
 
-**eward += 0.03 * run.tool_protocol**core
+**eward += 0.03 \* run.tool_protocol**core
 
-reward -= 0.08 * run.te**_deletion_fraction
+reward -= 0.08 \* run.te\*\*\_deletion_fraction
 
-reward -=**.05 * run.unnecessary_diff_ratio
-** reward -= 0.03 * run.normalize**tool_cost
+reward -=**.05 \* run.unnecessary_diff_ratio
+** reward -= 0.03 \* run.normalize\*\*tool_cost
 
-reward -= 0.03 * r**.normalized_token_cost
+reward -= 0.03 \* r\*\*.normalized_token_cost
 
-rewar**-= 0.10 * run.invalid_action_frac**on
+rewar**-= 0.10 \* run.invalid_action_frac**on
 
-return max(-1.0, min(1.0,**eward))
-16. Reward-Hacking Protection
+return max(-1.0, min(1.0,**eward)) 16. Reward-Hacking Protection
 The agent must not be able to obtain reward by:
 Plain Text
 Deleting tests
@@ -451,8 +451,7 @@ Modifying evaluation harnes**Suppressing failures
 Editing hidd** tests
 Verification should therefore run in a fresh sandbox.
 Mermaid diagram
-Parse error on line 15: ...CLEAN --> TESTS ** TESTS --> RESULT ----------------------^ Expecting 'SEMI', 'NEWLINE', 'EOF', 'AMP', 'START_LINK', 'LINK', 'LINK_ID', got 'NODE_STRING'
-17. Secure Sandbox
+Parse error on line 15: ...CLEAN --> TESTS ** TESTS --> RESULT ----------------------^ Expecting 'SEMI', 'NEWLINE', 'EOF', 'AMP', 'START_LINK', 'LINK', 'LINK_ID', got 'NODE_STRING' 17. Secure Sandbox
 Every task should execute inside an isolated environment.
 Plain Text
 Host
@@ -468,96 +467,113 @@ Host
 │
 ├── Dep**dency cache
 │
-└── Restric**d terminal
+└── Restric\*\*d terminal
 Default security policy:
 YAML
 sandbox:
+
  
-networ**
+networ\*\*
 default: deny
+
  
 filesystem:** repository: read-write
 hos** deny
+
  
 secrets:
-available: **lse
+available: \*\*lse
+
  
 limits:
 cpu: 4
 mem**y: 16GB
 disk: 20GB
 proces**s: 256
+
  
 blocked:
+
 - sudo
-** ssh
+  \*\* ssh
 - host_mount
-- docke**socket
+- docke\*\*socket
 - cloud_metadata
+
 18. Human Approval Boundary
-The agent can autonomously:
-Plain Text
-Search repository
-Read files
-Mod**y worktree
-Compile
-Run tests
-Run **nt
-Run type checks
-Generate patch**
-Human approval should be required for:
-Plain Text
-Create external PR
-Push repository
-Deploy applicati**
-Access production
-Access credent**ls
-Publish package
-Modify infrast**cture
-Execute external API action**
+    The agent can autonomously:
+    Plain Text
+    Search repository
+    Read files
+    Mod**y worktree
+    Compile
+    Run tests
+    Run **nt
+    Run type checks
+    Generate patch**
+    Human approval should be required for:
+    Plain Text
+    Create external PR
+    Push repository
+    Deploy applicati**
+    Access production
+    Access credent**ls
+    Publish package
+    Modify infrast**cture
+    Execute external API action\*\*
 19. Evaluation
-Primary benchmark:
-Plain Text
-SWE-bench
-Possible evaluation portfolio:
-Plain Text
-SWE-bench Verified
-SWE-bench**ite
-SWE-bench Multilingual
-Fresh **pository issues
-Internal reposito** benchmark
-Tool-use benchmark
-Sec**ity benchmark
-Long-context benchm**k
-Metrics:
-Plain Text
-Resolved Task Rate
+    Primary benchmark:
+    Plain Text
+    SWE-bench
+    Possible evaluation portfolio:
+    Plain Text
+    SWE-bench Verified
+    SWE-bench**ite
+    SWE-bench Multilingual
+    Fresh **pository issues
+    Internal reposito** benchmark
+    Tool-use benchmark
+    Sec**ity benchmark
+    Long-context benchm\*\*k
+    Metrics:
+    Plain Text
+    Resolved Task Rate
+
  
 Pass@1
 Pass@K
+
  
-Regressi** Rate
+Regressi\*\* Rate
+
  
 Invalid Tool Call Rate
+
  
-To** Calls / Successful Task
+To\*\* Calls / Successful Task
+
  
 Tokens / Successful Task
+
  
 GPU Seconds / Successful Task
+
  
 Cost / Successful Task
+
  
 Median Resolution Steps
+
  
 P95 Resolution Latency
+
  
-Unsafe Action Attempts
-20. Model Abstraction
+Unsafe Action Attempts 20. Model Abstraction
 The runtime should never depend directly on a specific model.
 Define:
 Python
 class ModelProvider:
+
  
 def generate(
 self,
@@ -585,25 +601,23 @@ Sandbox
 Verifier
 Evaluation
 Training Data
-to work across models.
-21. Training Stack
+to work across models. 21. Training Stack
 Recommended stack:
-Layer	Technology
-Training	PyTorch
-Model framework	Hugging Face Transformers
-SFT / DPO / GRPO	TRL
-Parameter-efficient training	PEFT
-Distributed training	FSDP / DeepSpeed
-Rollouts	Ray
-Serving	vLLM / SGLang
-Sandbox	Kubernetes + gVisor
-Stronger isolation	Firecracker / Kata
-Experiment tracking	MLflow / W&B
-Dataset storage	Parquet
-Dataset versioning	DVC / lakeFS
-Observability	OpenTelemetry
-Metrics	Prometheus / Grafana
-22. Recommended Repository Structure
+Layer Technology
+Training PyTorch
+Model framework Hugging Face Transformers
+SFT / DPO / GRPO TRL
+Parameter-efficient training PEFT
+Distributed training FSDP / DeepSpeed
+Rollouts Ray
+Serving vLLM / SGLang
+Sandbox Kubernetes + gVisor
+Stronger isolation Firecracker / Kata
+Experiment tracking MLflow / W&B
+Dataset storage Parquet
+Dataset versioning DVC / lakeFS
+Observability OpenTelemetry
+Metrics Prometheus / Grafana 22. Recommended Repository Structure
 Plain Text
 iterexa/
 │
@@ -686,10 +700,8 @@ iterexa/
 ├── unit/
 ├── integration/
 ├── e2e/
-└── adversarial/
-23. Implementation Roadmap
-Mermaid diagram
-24. Phase 1 — MVP
+└── adversarial/ 23. Implementation Roadmap
+Mermaid diagram 24. Phase 1 — MVP
 Build:
 Plain Text
 Issue Intake
@@ -706,14 +718,14 @@ First establish the prompt-only baseline.
 Exit criteria:
 Plain Text
 Agent can:
+
  
 ✓ understand issue
 ✓ inspect repository
 ✓ modify code
 ✓ execute tests
 ✓ react to failures
-✓ produce patch
-25. Phase 2 — Data Foundation
+✓ produce patch 25. Phase 2 — Data Foundation
 Build:
 Plain Text
 Trajectory Recorder
@@ -722,8 +734,7 @@ Repository Provenance
 License Tracking
 Deduplication
 Benchmark Contamination Detection
-Every training example must be traceable.
-26. Phase 3 — Tool-Use SFT
+Every training example must be traceable. 26. Phase 3 — Tool-Use SFT
 Train:
 Plain Text
 Search
@@ -735,8 +746,7 @@ Git
 Goal:
 Plain Text
 ≥99% valid tool-call schema
-before attempting long-horizon training.
-27. Phase 4 — Repository SFT
+before attempting long-horizon training. 27. Phase 4 — Repository SFT
 Train complete trajectories:
 Plain Text
 Issue
@@ -759,8 +769,7 @@ Patch
 ↓
 Test
 ↓
-Success
-28. Phase 5 — Preference Optimization
+Success 28. Phase 5 — Preference Optimization
 Teach the model to prefer:
 Plain Text
 Minimal patches
@@ -775,16 +784,14 @@ Possible methods:
 Plain Text
 DPO
 ORPO
-Preference Ranking
-29. Phase 6 — Execution-Based RL
+Preference Ranking 29. Phase 6 — Execution-Based RL
 The environment becomes the reward source.
 Mermaid diagram
 Possible methods:
 Plain Text
 GRPO
 PPO
-Outcome-Based Optimization
-30. Phase 7 — Hardening
+Outcome-Based Optimization 30. Phase 7 — Hardening
 Test against:
 Plain Text
 Malicious repositories
@@ -796,8 +803,7 @@ Infinite loops
 Test manipulation
 Benchmark contamination
 Context overflow
-Hallucinated APIs
-31. Phase 8 — Production
+Hallucinated APIs 31. Phase 8 — Production
 Production architecture:
 Plain Text
 User / Issue Tracker
@@ -825,8 +831,7 @@ Verifier
 FAIL PASS
 │ │
 ▼ ▼
-Iterate Patch Bundle
-32. Observability
+Iterate Patch Bundle 32. Observability
 Every task should generate a trace:
 Plain Text
 Task
@@ -854,34 +859,38 @@ OpenTelemetry
 Prometheus
 Grafana
 MLflow
-Langfuse / Phoenix
-33. Model Registry
+Langfuse / Phoenix 33. Model Registry
 Each trained model should record:
 YAML
 model:
+
  
 base_model:
 name: qwen-example
 revision: abc123
+
  
 training:
 method: sft
 dataset: swe-trajectories-v3
+
  
 adapter:
 type: lora
+
  
 evaluation:
 swebench_verified: null
 regression_rate: null
 unsafe_action_rate: null
+
  
 provenance:
 dataset_manifest: datasets/v3/manifest.json
+
  
 security:
-sandbox_required: true
-34. Key Design Decisions
+sandbox_required: true 34. Key Design Decisions
 Model Agnostic
 Never couple the agent runtime to Gemma.
 Plain Text
@@ -922,13 +931,11 @@ Coder Agent
 Reviewer Agent
 Tester Agent
 Manager Agent
-Multi-agent orchestration can be introduced later if evaluation demonstrates a measurable advantage.
-35. Long-Term Platform Vision
+Multi-agent orchestration can be introduced later if evaluation demonstrates a measurable advantage. 35. Long-Term Platform Vision
 Mermaid diagram
 The long-term goal is therefore larger than a coding model.
 It becomes:
-A platform for transforming foundation models into execution-grounded autonomous agents.
-36. Initial Build Priority
+A platform for transforming foundation models into execution-grounded autonomous agents. 36. Initial Build Priority
 P0
 Plain Text
 [ ] ModelProvider abstraction
@@ -972,8 +979,7 @@ Plain Text
 [ ] Multi-agent experiments
 [ ] Enterprise repository evaluation
 [ ] Production approval workflows
-[ ] Model promotion pipeline
-37. North-Star Metric
+[ ] Model promotion pipeline 37. North-Star Metric
 The primary metric should not be:
 Plain Text
 Code generation accuracy
@@ -986,8 +992,7 @@ Conceptually:
 Plain Text
 Verified Tasks Resolved
 Agent Efficiency = ─────────────────────────
-Compute + Tokens + Time
-38. Final Architecture Principle
+Compute + Tokens + Time 38. Final Architecture Principle
 Plain Text
 Foundation Model
 │
@@ -1020,18 +1025,23 @@ Learn
 ▼
 Better Agent
 The goal is not to teach a model how to write code.
-The goal is to teach a model how to behave like a software engineer.
-39. Project Definition
+The goal is to teach a model how to behave like a software engineer. 39. Project Definition
 Iterexa is a model-agnostic, execution-grounded post-training framework for transforming foundation models into autonomous software-engineering agents capable of understanding repositories, planning changes, using development tools, modifying code, executing tests, debugging failures, and producing verified software patches.
 Its core philosophy is:
 Iterate. Execute. Verify. Improve.
+
  
+
 ## VS Code architecture rendering
+
  
 The important change from the Word document is that the architecture is now **native Markdown + Mermaid**, rather than a static embedded diagram.
+
  
 In VS Code, open:
+
  
+
 ```text
 architecture.md
  
@@ -1059,3 +1069,4 @@ iterexa/
 ├── training/
 └── evaluation/
 This is actually better than the Word version for the project because the architecture diagrams can evolve through Git alongside the code
+```
