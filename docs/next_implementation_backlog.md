@@ -804,22 +804,22 @@ Premature productionization	Milestone gates
 
 The next milestone is complete only when:
 
-[ ] Current local changes reviewed
-[ ] Working tree committed
-[ ] Working tree clean
-[ ] Full tests pass
+[x] Current local changes reviewed
+[x] Working tree committed (`e63dbfd`)
+[x] Working tree clean
+[x] Full tests pass (`136 passed, 1 Docker-daemon-dependent test skipped locally`)
 [ ] CI passes from committed revision
 [ ] Branch protection enabled
 [ ] Required checks enforced
-[x] Real Docker integration runs in CI
-[x] Network isolation verified
+[x] Real Docker integration workflow configured
+[x] Network isolation verified in Docker integration test
 [x] Policy denial verified
 [x] Timeout behavior verified
 [x] Adversarial fixtures passing
 
 26. GitHub Project Checklist
 Baseline
-[ ] ITX-P0-001 Close repository baseline
+[x] ITX-P0-001 Close repository baseline
 [ ] ITX-P0-002 Configure branch protection
 
 Sandbox
@@ -833,11 +833,11 @@ Evaluation
 [ ] ITX-P0-005 Freeze prompt-only benchmark
 
 Data
-[ ] ITX-P0-006 Validate data pipeline
-[ ] ITX-P1-001 Build Tool-Use SFT dataset
+[ ] ITX-P0-006 Validate data pipeline (quality and manifest components implemented; end-to-end proof remains open)
+[ ] ITX-P1-001 Build Tool-Use SFT dataset (frozen smoke dataset and validator implemented; verified production dataset remains open)
 
 Tool SFT
-[ ] ITX-P1-002 Implement trainer
+[ ] ITX-P1-002 Implement trainer (LoRA smoke substrate implemented; pinned revision, resume, and reproducible production training remain open)
 [ ] ITX-P1-003 Register adapter
 [ ] ITX-P1-004 Run promotion evaluation
 
@@ -863,22 +863,19 @@ Production
 
 27. Immediate Execution Order
 
-The next implementation work should happen in this order:
+The remaining implementation work should happen in this order:
 
-1. Commit and stamp current baseline
+1. Verify the committed baseline remains clean
 2. Enable branch protection
-3. Add real Docker CI
-4. Verify sandbox isolation
-5. Freeze prompt-only benchmark
-6. Validate data pipeline end-to-end
-7. Expand adversarial fixtures
-8. Build verified Tool-Use dataset
-9. Implement LoRA/QLoRA trainer
-10. Train first adapter
-11. Register adapter
-12. Run before/after evaluation
-13. Decide promotion
-14. Begin Repository SFT only if Tool SFT passes
+3. Complete sandbox isolation verification locally and in CI
+4. Freeze and pin the prompt-only benchmark
+5. Validate the data pipeline end-to-end
+6. Build a verified repository-separated Tool-Use dataset
+7. Complete LoRA/QLoRA trainer pinning and resume support
+8. Train and register the first adapter
+9. Run before/after evaluation
+10. Decide promotion
+11. Begin Repository SFT only if Tool SFT passes
 
 28. What Not to Build Yet
 
