@@ -2,6 +2,12 @@ import json
 import subprocess
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Protocol
+
+
+class TrainingProvider(Protocol):
+    def run(self) -> dict:
+        ...
 
 
 @dataclass(frozen=True)

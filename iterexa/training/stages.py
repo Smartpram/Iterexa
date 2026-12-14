@@ -24,8 +24,17 @@ class StageResult:
 class ToolUseSFTStage:
     name: str = "tool-use-sft"
 
-    def run(self, dataset_path: str) -> dict:
-        return StageResult("tool-use-sft", "not-configured", dataset_path).as_dict()
+    def run(self, dataset_path: str, provider=None) -> dict:
+        if provider is None:
+            return StageResult("tool-use-sft", "not-configured", dataset_path).as_dict()
+
+        training_report = provider.run()
+        status = "completed" if training_report.get("status") == "completed" else "blocked"
+        artifact_path = training_report.get("artifact_path")
+        result = StageResult("tool-use-sft", status, dataset_path, artifact_path)
+        payload = result.as_dict()
+        payload["training_report"] = training_report
+        return payload
 
 
 @dataclass(frozen=True)

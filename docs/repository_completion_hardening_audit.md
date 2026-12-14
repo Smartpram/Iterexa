@@ -1,10 +1,10 @@
 # Repository Completion and Hardening Audit
 
-Date: 2026-11-27
+Date: 2026-12-14
 Repository audited: Iterexa (workspace root)
 Audit type: Repository-backed completion and hardening audit
-Last verified run status: 132 passed, 1 Docker-daemon-dependent integration test skipped locally, 0 failed
-Last working-tree check: completion changes present locally (not yet committed)
+Last verified run status: 140 passed, 1 Docker-daemon-dependent integration test skipped locally, 0 failed
+Last working-tree check: implementation changes remain locally and are not yet committed
 
 ## Scope and method
 
@@ -35,7 +35,11 @@ Done now:
 
 Verified now:
 
-- Test suite status: 132 passed, 1 Docker-daemon-dependent integration test skipped on this local host, 0 failed.
+- Test suite status: 140 passed, 1 Docker-daemon-dependent integration test skipped on this local host, 0 failed.
+- The frozen smoke benchmark now pins dataset version, seed, model/tokenizer revisions, runtime image, budgets, timeout, and exact-action scorer version.
+- The data-quality pipeline validates provenance and licenses, detects duplicates and benchmark contamination, and assigns deterministic repository-family splits.
+- The tool dataset builder emits a verified JSONL artifact and the LoRA trainer/provider path is implemented behind an explicit blocked/completed result contract.
+- Docker integration tests add network-isolation and cleanup assertions; these are skipped locally when Docker or the daemon is unavailable and run as CI coverage on hosted Linux runners.
 - Isolated adversarial CI runs policy and adversarial suites independently.
 - Repository governance documents branch-protection and release controls; hosting settings remain external.
 - Training dataset manifests require named, licensed, quality-verified provenance.
@@ -47,24 +51,21 @@ Verified now:
 
 Still open:
 
+- Commit the 2026-12-14 checkpoint and stamp a clean baseline commit SHA.
 - Branch protection and required checks enforcement must be configured in repository settings.
-- Phase 2+ training/data foundation phases remain roadmap work.
+- Real Docker isolation must be verified by an environment with a Docker daemon.
+- Real adapter training requires approved base-model and tokenizer weights plus a licensed, reproducible trajectory dataset.
+- Repository SFT, preference optimization, execution RL, and production operations remain later phases.
 
 ## Working tree status (live)
 
-Current repository state includes local modified files:
-
-- .github/workflows/ci.yml
-- .github/workflows/cd.yml
-- README.md
-- docs/mvp_quickstart.md
-- docs/repository_completion_hardening_audit.md
-- tasks/sample_task.json
+Current repository state includes local modifications and generated artifacts from the 2026-12-14 implementation pass.
 
 Status implication:
 
-- CI/CD baseline and audit are present, but this checkpoint has uncommitted local updates.
-- Before closing any hardening ticket, run a commit-quality pass and re-run tests to stamp a clean baseline.
+- Benchmark, data-quality, dataset, trainer-stage, Docker, and governance source changes are implemented.
+- No Docker daemon-backed run or real model training run is possible on this host yet.
+- Before closing the baseline ticket, review and commit the complete change set, run CI from the committed revision, and stamp the resulting commit SHA.
 
 ## Critical findings
 
@@ -192,15 +193,15 @@ Status implication:
 
 17. Data foundation (dedup/provenance/license/contamination pipeline)
 
-- Status: 🟢 Implemented but needs final verification
-- Evidence: iterexa/data/quality.py, tests/test_quality.py
-- Includes content hashing, duplicate detection, contamination flags, provenance completeness, and JSON reporting.
+- Status: ✅ Implemented and Hardened at source level
+- Evidence: iterexa/data/quality.py, iterexa/training/dataset.py, tests/test_quality.py, reports/tool-smoke-v1-quality.json
+- Includes content hashing, duplicate detection, contamination flags, placeholder license rejection, repository-family split assignment, malformed JSON handling, and deterministic JSON reporting.
 
 18. Tool-use SFT pipeline
 
-- Status: 🟢 Implemented but needs final verification
-- Evidence: iterexa/training/stages.py, iterexa/training/dataset_manifest.py, tests/test_training_stages.py, tests/test_training_dataset_manifest.py
-- Stage and dataset contracts are present; real adapter training execution remains external.
+- Status: 🟢 Implemented but needs real-model execution
+- Evidence: iterexa/evaluation/benchmark.py, iterexa/training/dataset.py, iterexa/training/stages.py, iterexa/training/trainer.py, tests/test_smoke_experiment.py, tests/test_training_stages.py
+- Frozen benchmark metadata, verified dataset generation, provider-stage delegation, and local LoRA execution are present. Real adapter training is blocked until approved weights are supplied.
 
 19. Repository trajectory SFT
 
@@ -265,13 +266,16 @@ Assessment: ✅ good MVP baseline controls, ⚠️ not yet a full production sec
 
 ## Test and verification posture
 
-- Current test result during final audit run: 132 passed, 1 Docker-daemon-dependent integration test skipped locally, 0 failed.
+- Current test result during final audit run: 140 passed, 1 Docker-daemon-dependent integration test skipped locally, 0 failed.
 
 Remaining external or operational verification
 
-1. Apply GitHub branch protection and required status-check settings from docs/governance.md.
-2. Deploy managed Prometheus/Grafana/MLflow infrastructure and verify external trace export.
-3. Configure real SFT, DPO/ORPO, and execution-RL datasets, adapters, and rollout infrastructure.
+1. Commit and stamp the 2026-12-14 change set as a clean baseline.
+2. Apply GitHub branch protection and required status-check settings from docs/governance.md.
+3. Run the Docker integration and isolation checks on a hosted or local environment with a real Docker daemon.
+4. Supply approved model and tokenizer revisions, then execute and evaluate real LoRA/QLoRA adapter training.
+5. Deploy managed Prometheus/Grafana/MLflow infrastructure and verify external trace export.
+6. Configure repository-SFT, preference, and execution-RL datasets and rollout infrastructure after tool-SFT promotion evidence exists.
 
 ## Notes
 

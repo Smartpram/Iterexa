@@ -13,6 +13,23 @@ This workspace currently provides the runnable MVP runtime foundation:
 - Task retries and wall-clock budgets
 - Acceptance retry telemetry (attempts and cumulative backoff)
 - MVP production gates
+- Frozen tool-use smoke benchmark metadata and exact-action scoring
+- Reproducible data-quality reports, duplicate/contamination checks, and repository-family split assignment
+- Verified tool-dataset builder and provider-oriented SFT stage
+- Local LoRA trainer with explicit blocked status until approved model weights are available
+
+## Current checkpoint — 2026-12-14
+
+The source-level work for the initial benchmark, data foundation, tool-dataset, trainer, Docker isolation coverage, and governance backlog is complete. Validation currently reports 140 passing tests, with only the Docker real-daemon test skipped locally.
+
+The next path is:
+
+1. Commit and stamp a clean baseline.
+2. Enforce branch protection and required CI checks in GitHub.
+3. Run real Docker integration on a daemon-enabled runner or host.
+4. Supply approved model/tokenizer weights and execute the local LoRA/QLoRA path.
+5. Link baseline and candidate evidence to model manifests and promotion gates.
+6. Move to repository-level trajectories only after tool-SFT promotion evidence is reliable.
 
 ## Run the MVP
 
@@ -1069,4 +1086,3 @@ iterexa/
 ├── training/
 └── evaluation/
 This is actually better than the Word version for the project because the architecture diagrams can evolve through Git alongside the code
-```

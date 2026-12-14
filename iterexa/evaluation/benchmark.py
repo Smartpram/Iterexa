@@ -40,9 +40,23 @@ def write_frozen_smoke_tasks(output_path: str) -> Path:
         },
     ]
 
+    benchmark = {
+        "name": "iterexa-tool-smoke-v1",
+        "dataset_version": "1",
+        "seed": 42,
+        "model_revision": "deterministic-stub-v1",
+        "tokenizer_revision": "none",
+        "runtime_image": "iterexa-dev-sandbox:latest",
+        "tool_budget": 20,
+        "token_budget": 4096,
+        "timeout_seconds": 300,
+        "scorer_version": "iterexa-exact-action-v1",
+        "tasks": tasks,
+    }
+
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"name": "iterexa-tool-smoke-v1", "seed": 42, "tasks": tasks}, indent=2), encoding="utf-8")
+    path.write_text(json.dumps(benchmark, indent=2), encoding="utf-8")
     return path
 
 
@@ -74,12 +88,22 @@ def evaluate_json_actions(*, model_callable, benchmark_path: str) -> dict:
         })
 
     passed = sum(row["status"] == "pass" for row in rows)
+    elapsed = time.monotonic() - started
     return {
         "benchmark": benchmark["name"],
+        "benchmark_version": benchmark["dataset_version"],
         "seed": benchmark["seed"],
-        "elapsed_seconds": round(time.monotonic() - started, 3),
+        "model_revision": benchmark["model_revision"],
+        "tokenizer_revision": benchmark["tokenizer_revision"],
+        "runtime_image": benchmark["runtime_image"],
+        "tool_budget": benchmark["tool_budget"],
+        "token_budget": benchmark["token_budget"],
+        "timeout_seconds": benchmark["timeout_seconds"],
+        "scorer_version": benchmark["scorer_version"],
+        "elapsed_seconds": round(elapsed, 3),
         "total": len(rows),
         "passed": passed,
         "pass_rate": passed / len(rows) if rows else 0.0,
+        "tool_validity_rate": sum(row["tool_match"] for row in rows) / len(rows) if rows else 0.0,
         "rows": rows,
     }

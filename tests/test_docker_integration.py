@@ -31,5 +31,15 @@ def test_real_docker_sandbox_execution_and_network_isolation():
             {"tool": "shell.exec", "arguments": {"argv": ["python", "-c", "import urllib.request; urllib.request.urlopen('https://example.com', timeout=2)"], "timeout": 5}},
         )
         assert network["status"] == "error"
+
+        host = sandbox.execute(
+            sandbox_id,
+            {"tool": "shell.exec", "arguments": {"argv": ["python", "-c", "import os; print(os.path.exists('/host'))"]}},
+        )
+        assert host["status"] == "ok"
+        assert host["stdout"].strip() == "False"
     finally:
         sandbox.destroy(sandbox_id)
+
+    destroyed = subprocess.run(["docker", "inspect", sandbox_id], capture_output=True, text=True)
+    assert destroyed.returncode != 0

@@ -1,6 +1,14 @@
 {
   "name": "iterexa-tool-smoke-v1",
+  "dataset_version": "1",
   "seed": 42,
+  "model_revision": "deterministic-stub-v1",
+  "tokenizer_revision": "none",
+  "runtime_image": "iterexa-dev-sandbox:latest",
+  "tool_budget": 20,
+  "token_budget": 4096,
+  "timeout_seconds": 300,
+  "scorer_version": "iterexa-exact-action-v1",
   "tasks": [
     {
       "task_id": "smoke-001",

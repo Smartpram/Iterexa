@@ -64,8 +64,79 @@ def build_quality_report(records: list[dict]) -> QualityReport:
     return QualityReport(accepted, duplicate_count, contamination_count, missing_provenance_count, normalized)
 
 
+_PLACEHOLDER_LICENSE_MARKERS = {
+    "",
+    "unknown",
+    "tbd",
+    "required",
+    "proprietary",
+    "repository-owned",
+}
+
+
 def write_quality_report(report: QualityReport, output_path: str) -> Path:
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report.as_dict(), indent=2), encoding="utf-8")
     return path
+
+
+def repository_family(source_uri: str) -> str:
+    value = str(source_uri).strip().lower()
+    if "/" in value:
+        parts = [part for part in value.replace("\\", "/").split("/") if part]
+        if len(parts) >= 2:
+            return "/".join(parts[-2:])
+    return value or "unattributed"
+
+
+def assign_reproducible_split(source_uri: str, seed: int = 42) -> str:
+    family = repository_family(source_uri)
+    digest = sha256(f"{seed}:{family}".encode("utf-8")).hexdigest()
+    bucket = int(digest[:8], 16) % 10
+    return "train" if bucket < 8 else ("validation" if bucket == 8 else "test")
+
+
+def validate_dataset_jsonl(input_path: str, output_report_path: str) -> dict:
+    source = Path(input_path)
+    records = []
+    malformed_count = 0
+
+    for line in source.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            malformed_count += 1
+            continue
+
+        license_source = str(record.get("license", record.get("license_source", ""))).strip().lower()
+        source_uri = str(record.get("source", record.get("source_uri", ""))).strip()
+        records.append({
+            "record_id": str(record.get("task_id", record.get("record_id", ""))),
+            "source_uri": source_uri,
+            "license_source": "" if license_source in _PLACEHOLDER_LICENSE_MARKERS else license_source,
+            "content": json.dumps(record, sort_keys=True, ensure_ascii=False),
+            "benchmark_contamination": bool(record.get("benchmark_contamination", False)),
+        })
+
+    report = build_quality_report(records)
+    write_quality_report(report, output_report_path)
+
+    leakage_groups: dict[str, set[str]] = {}
+    for record in records:
+        family = repository_family(record["source_uri"])
+        split = assign_reproducible_split(record["source_uri"])
+        leakage_groups.setdefault(family, set()).add(split)
+
+    return {
+        "accepted": report.accepted and malformed_count == 0,
+        "malformed_count": malformed_count,
+        "record_count": len(records),
+        "duplicate_count": report.duplicate_count,
+        "contamination_count": report.contamination_count,
+        "missing_provenance_count": report.missing_provenance_count,
+        "splits": {family: sorted(splits) for family, splits in leakage_groups.items()},
+        "quality_report": str(output_report_path),
+    }

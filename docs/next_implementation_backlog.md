@@ -1,9 +1,27 @@
 # Iterexa — Prioritized Gap Analysis and Next Implementation Backlog
 
-**Recommended repository path:** `docs/next_implementation_backlog.md`  
-**Authoritative baseline:** Repository Completion and Hardening Audit — 2026-11-19  
-**Baseline test status:** **132 passed / 0 failed** (1 Docker-daemon-dependent integration test skipped locally)
-**Working-tree status at baseline:** Local changes present and not yet committed
+**Recommended repository path:** `docs/next_implementation_backlog.md`
+**Authoritative baseline:** Repository Completion and Hardening Audit — 2026-12-14
+
+**Current test status:** **140 passed / 0 failed** (1 Docker-daemon-dependent integration test skipped locally)
+**Working-tree status:** Implementation changes from the 2026-12-14 checkpoint are present and not yet committed
+
+---
+
+## 2026-12-14 Implementation Checkpoint
+
+Completed in this pass:
+
+- Frozen benchmark metadata now pins dataset version, seed, model/tokenizer revisions, runtime image, budgets, timeout, and scorer version.
+- The smoke benchmark and baseline reports capture tool validity, pass rate, model revision, and runtime evidence.
+- The JSONL data pipeline validates provenance, license, duplicate content, benchmark contamination, malformed records, and deterministic repository-family splits.
+- A verified tool dataset builder produces a reproducible JSONL artifact with split assignments.
+- The local LoRA/QLoRA-capable trainer is exposed through a provider-oriented stage interface and safely reports blocked status when approved weights are unavailable.
+- Docker integration coverage adds network isolation and container cleanup assertions when a daemon is available.
+- Source-level governance coverage validates that every required CI check is documented in both CI and governance configuration.
+- Docker real-daemon execution remains locally unavailable; CI coverage is already present for GitHub-hosted runners.
+
+This pass closes the source-level implementation work for the first six backlog items. External operational closure still requires a clean committed baseline, GitHub branch protection, and a real Docker daemon-backed run.
 
 ---
 
@@ -68,19 +86,22 @@ P1	Verified Tool-Use SFT dataset and real adapter training/evaluation	Creates th
 P2	Repository SFT, preference-data preparation, stronger observability/security	Builds long-horizon capability after tool reliability
 P3	DPO/ORPO, execution RL, Kubernetes/gVisor, production operations	Requires mature datasets, deterministic rewards, and operational infrastructure
 3. Current-State Maturity
-Capability	Current State	Maturity	Next ActionRepository/runtime	Intake, tools, state machine, loop, retries implemented	✅ Hardened MVP	Freeze interfaces
-Verification	Acceptance, hidden, regression, patch checks implemented	✅ Hardened MVP	Use as training/evaluation authority
-Sandbox	Local + Docker implemented	🟢 Needs operational verification	Real Docker CI
-Observability	Audit schema, validation, traces, metrics	✅ MVP foundation	External export later
-CI/CD	CI, dependency audit, adversarial jobs, artifact builds	🟢 Host controls pending	Branch protection
-Data foundation	Dedup, provenance, contamination, reporting	🟢 Needs E2E verification	Pilot real dataset
-Tool SFT	Contracts exist	🟡 Execution missing	Implement trainer
-Repository SFT	Stage contract exists	🟡 Partial	Build trajectories
-Preference optimization	Stage contract exists	🟡 Partial	Defer
-Execution RL	Stage contract exists	🟡 Partial	Defer
-Security	Strong MVP policy baseline	🟢 Needs operational attack verification	Expand adversarial fixtures
-Model registry	Provenance validation implemented	✅ MVP foundation	Connect trained adapters
-Production operations	Partial	🟡	Defer
+Capability	Current State	Maturity	Next Action
+---|---|---|---
+Repository/runtime | Intake, tools, state machine, loop, retries implemented | ✅ Hardened MVP | Freeze interfaces
+Verification | Acceptance, hidden, regression, patch checks implemented | ✅ Hardened MVP | Use as training/evaluation authority
+Sandbox | Local + Docker implemented | 🟢 Needs real-daemon verification | Run Docker integration in CI
+Observability | Audit schema, validation, traces, metrics | ✅ MVP foundation | External export later
+CI/CD | Test, dependency, adversarial, artifact, Docker jobs exist | 🟢 Host controls pending | Branch protection
+Data foundation | Dedup, provenance, contamination, split, and report pipeline exists | 🟢 Needs real pilot data | Build broader verified trajectories
+Tool SFT | Frozen benchmark, verified dataset, provider stage, and local LoRA trainer exist | 🟡 Execution blocked by weights | Supply approved base/model/tokenizer weights
+Repository SFT | Stage contract exists | 🟡 Partial | Build repository trajectories
+Preference optimization | Stage contract exists | 🟡 Partial | Defer
+Execution RL | Stage contract exists | 🟡 Partial | Defer
+Security | Strong MVP policy baseline | 🟢 Needs operational attack verification | Expand adversarial fixtures
+Model registry | Provenance validation implemented | ✅ MVP foundation | Connect trained adapters
+Production operations | Partial | 🟡 | Defer
+
 4. Critical Path
 flowchart LR
 
@@ -953,4 +974,24 @@ Outcome Optimization
 
 
 Do not optimize the model before you can reliably measure the model.
-```
+
+## Recommended Next Path
+
+The next milestone is not a new broad architecture. It is to turn the completed source-level foundation into trusted evidence.
+
+1. **Stamp the baseline** — review the full diff, run tests and governance checks, commit, and record the commit SHA.
+2. **Activate external controls** — configure GitHub branch protection and require the test, adversarial, dependency, and Docker checks.
+3. **Verify real execution** — run Docker integration and isolation tests on a Linux host or GitHub runner with a daemon.
+4. **Supply a real checkpoint** — provide an approved base-model revision and tokenizer revision without downloading unknown weights.
+5. **Train Tool-Use SFT** — rebuild the verified dataset, execute the LoRA/QLoRA trainer, and preserve the structured training report.
+6. **Create candidate evidence** — run the identical frozen benchmark for base and adapter models.
+7. **Enforce promotion gates** — require capability, correctness, security, and efficiency thresholds before registering an adapter.
+8. **Advance to repository SFT** — only after tool reliability and adapter promotion are demonstrated.
+
+Deferred until the above evidence exists:
+
+- Preference optimization (DPO/ORPO)
+- Execution-based RL
+- Kubernetes/gVisor rollout infrastructure
+- Managed observability deployment
+- Broad production operations

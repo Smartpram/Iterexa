@@ -1,0 +1,43 @@
+{
+  "accepted": true,
+  "duplicate_count": 0,
+  "contamination_count": 0,
+  "missing_provenance_count": 0,
+  "records": [
+    {
+      "record_id": "smoke-001",
+      "source_uri": "iterexa repository test fixture",
+      "license_source": "mit",
+      "content_hash": "6a934dfa425481efe7e84b20718f3d3f1c94b716892e0f62561f27bdc8f63ca0",
+      "benchmark_contamination": false
+    },
+    {
+      "record_id": "smoke-002",
+      "source_uri": "iterexa repository test fixture",
+      "license_source": "mit",
+      "content_hash": "d1f34afad5540429861487e257a950a159b506ef388e088d310e0f823821db72",
+      "benchmark_contamination": false
+    },
+    {
+      "record_id": "smoke-003",
+      "source_uri": "iterexa repository test fixture",
+      "license_source": "mit",
+      "content_hash": "4f779feebc1d1ead956f041fd9c29573bd1af5c1836ff10ba22f456f9345e3aa",
+      "benchmark_contamination": false
+    },
+    {
+      "record_id": "smoke-004",
+      "source_uri": "iterexa repository test fixture",
+      "license_source": "mit",
+      "content_hash": "5074fe26fe29922d7c2a7408dcfe4b33892be1e50e1bcd8a20433380fe0677fe",
+      "benchmark_contamination": false
+    },
+    {
+      "record_id": "smoke-005",
+      "source_uri": "iterexa repository test fixture",
+      "license_source": "mit",
+      "content_hash": "932e1750f2ec5069953a15b5698e88fffebb3099e3dc47dfbdcc7c1711530063",
+      "benchmark_contamination": false
+    }
+  ]
+}

@@ -9,6 +9,9 @@ def test_frozen_benchmark_is_complete(tmp_path):
     path = write_frozen_smoke_tasks(str(tmp_path / "benchmark.json"))
     payload = json.loads(path.read_text(encoding="utf-8"))
     assert payload["seed"] == 42
+    assert payload["dataset_version"] == "1"
+    assert payload["scorer_version"] == "iterexa-exact-action-v1"
+    assert payload["runtime_image"]
     assert len(payload["tasks"]) == 5
 
 
@@ -32,11 +35,13 @@ def test_trainer_blocks_missing_base_model(tmp_path):
     assert result["status"] == "blocked"
 
 
-def test_benchmark_evaluation_compares_exact_actions(tmp_path):
+def test_benchmark_evaluation_is_repeatable(tmp_path):
     benchmark = write_frozen_smoke_tasks(str(tmp_path / "benchmark.json"))
-    result = evaluate_json_actions(
-        model_callable=lambda prompt: {"tool":"task.finish","arguments":{}},
-        benchmark_path=str(benchmark),
-    )
-    assert result["total"] == 5
-    assert result["passed"] == 1
+    model = lambda prompt: {"tool":"task.finish","arguments":{}}
+    first = evaluate_json_actions(model_callable=model, benchmark_path=str(benchmark))
+    second = evaluate_json_actions(model_callable=model, benchmark_path=str(benchmark))
+    for result in (first, second):
+        assert result["total"] == 5
+        assert result["passed"] == 1
+        assert result["scorer_version"] == "iterexa-exact-action-v1"
+    assert first["pass_rate"] == second["pass_rate"]
