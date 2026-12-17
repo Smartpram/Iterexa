@@ -1,0 +1,139 @@
+{
+  "best_metric": null,
+  "best_model_checkpoint": null,
+  "epoch": 4.0,
+  "eval_steps": 500,
+  "global_step": 20,
+  "is_hyper_param_search": false,
+  "is_local_process_zero": true,
+  "is_world_process_zero": true,
+  "log_history": [
+    {
+      "epoch": 0.2,
+      "learning_rate": 0.00019,
+      "loss": 4.0157,
+      "step": 1
+    },
+    {
+      "epoch": 0.4,
+      "learning_rate": 0.00018,
+      "loss": 4.0192,
+      "step": 2
+    },
+    {
+      "epoch": 0.6,
+      "learning_rate": 0.00017,
+      "loss": 2.8428,
+      "step": 3
+    },
+    {
+      "epoch": 0.8,
+      "learning_rate": 0.00016,
+      "loss": 3.9785,
+      "step": 4
+    },
+    {
+      "epoch": 1.0,
+      "learning_rate": 0.00015000000000000001,
+      "loss": 3.5621,
+      "step": 5
+    },
+    {
+      "epoch": 1.2,
+      "learning_rate": 0.00014,
+      "loss": 2.4403,
+      "step": 6
+    },
+    {
+      "epoch": 1.4,
+      "learning_rate": 0.00013000000000000002,
+      "loss": 3.5043,
+      "step": 7
+    },
+    {
+      "epoch": 1.6,
+      "learning_rate": 0.00012,
+      "loss": 4.1104,
+      "step": 8
+    },
+    {
+      "epoch": 1.8,
+      "learning_rate": 0.00011000000000000002,
+      "loss": 3.5034,
+      "step": 9
+    },
+    {
+      "epoch": 2.0,
+      "learning_rate": 0.0001,
+      "loss": 3.2127,
+      "step": 10
+    },
+    {
+      "epoch": 2.2,
+      "learning_rate": 9e-05,
+      "loss": 3.6203,
+      "step": 11
+    },
+    {
+      "epoch": 2.4,
+      "learning_rate": 8e-05,
+      "loss": 2.8897,
+      "step": 12
+    },
+    {
+      "epoch": 2.6,
+      "learning_rate": 7e-05,
+      "loss": 2.4161,
+      "step": 13
+    },
+    {
+      "epoch": 2.8,
+      "learning_rate": 6e-05,
+      "loss": 3.0554,
+      "step": 14
+    },
+    {
+      "epoch": 3.0,
+      "learning_rate": 5e-05,
+      "loss": 3.2738,
+      "step": 15
+    },
+    {
+      "epoch": 3.2,
+      "learning_rate": 4e-05,
+      "loss": 2.9256,
+      "step": 16
+    },
+    {
+      "epoch": 3.4,
+      "learning_rate": 3e-05,
+      "loss": 3.079,
+      "step": 17
+    },
+    {
+      "epoch": 3.6,
+      "learning_rate": 2e-05,
+      "loss": 3.3557,
+      "step": 18
+    },
+    {
+      "epoch": 3.8,
+      "learning_rate": 1e-05,
+      "loss": 2.8351,
+      "step": 19
+    },
+    {
+      "epoch": 4.0,
+      "learning_rate": 0.0,
+      "loss": 2.3954,
+      "step": 20
+    }
+  ],
+  "logging_steps": 1,
+  "max_steps": 20,
+  "num_train_epochs": 4,
+  "save_steps": 20,
+  "total_flos": 538110443520.0,
+  "trial_name": null,
+  "trial_params": null
+}

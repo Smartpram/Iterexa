@@ -1,4 +1,6 @@
+import json
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Protocol
 
 
@@ -37,12 +39,45 @@ class ToolUseSFTStage:
         return payload
 
 
+def validate_tool_sft_promotion_artifact(promotion_artifact: str) -> dict:
+    path = Path(promotion_artifact)
+    if not path.exists():
+        return {"valid": False, "reason": f"promotion artifact missing: {promotion_artifact}"}
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as exc:
+        return {"valid": False, "reason": f"promotion artifact unreadable: {exc}"}
+
+    gates = payload.get("gates")
+    if payload.get("status") != "promoted":
+        return {"valid": False, "reason": "tool-use SFT promotion status is not promoted"}
+    if not isinstance(gates, dict):
+        return {"valid": False, "reason": "promotion artifact is missing gate results"}
+
+    required = ("capability", "correctness", "security", "efficiency")
+    failed = [name for name in required if gates.get(name) is not True]
+    if failed:
+        return {"valid": False, "reason": "promotion gates failed: " + ", ".join(failed)}
+
+    return {"valid": True, "reason": "tool-use SFT promotion validated", "artifact": str(path)}
+
+
 @dataclass(frozen=True)
 class RepositorySFTStage:
     name: str = "repository-sft"
 
-    def run(self, dataset_path: str) -> dict:
-        return StageResult("repository-sft", "not-configured", dataset_path).as_dict()
+    def run(self, dataset_path: str, promotion_artifact: str = "") -> dict:
+        validation = validate_tool_sft_promotion_artifact(promotion_artifact) if promotion_artifact else {
+            "valid": False,
+            "reason": "tool-use SFT promotion artifact is required",
+        }
+        if not validation["valid"]:
+            return StageResult("repository-sft", "blocked", dataset_path).as_dict() | {
+                "reason": validation["reason"]
+            }
+        return StageResult("repository-sft", "ready", dataset_path).as_dict() | {
+            "promotion_artifact": validation["artifact"]
+        }
 
 
 @dataclass(frozen=True)

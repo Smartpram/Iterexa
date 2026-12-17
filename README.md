@@ -20,16 +20,25 @@ This workspace currently provides the runnable MVP runtime foundation:
 
 ## Current checkpoint — 2026-12-14
 
-The source-level work for the initial benchmark, data foundation, tool-dataset, trainer, Docker isolation coverage, and governance backlog is complete. Validation currently reports 140 passing tests, with only the Docker real-daemon test skipped locally.
+The GPT-2 124M base checkpoint and tokenizer were acquired from the public Azure GPT-2 source, converted to a local PyTorch checkpoint, and used for a real CPU LoRA smoke run.
+
+- Base: GPT-2 124M, 124,439,808 parameters
+- Source revision: `openai-gpt2-124m-azure-20201202`
+- Tiny-overfit gate: passed; loss improved from 3.2632 to 0.0113 (99.65%)
+- 20-step LoRA run: completed; initial/final loss 2.7624/2.5656, 87 supervised tokens, 96 gradient-updated tensors
+- Identical benchmark: base 0/5 passed; adapter 0/5 passed
+- Promotion status: blocked by capability and correctness; security also blocked empty tool output
+- Repository SFT: blocked until capability, correctness, security, and efficiency gates pass
+
+Validation currently reports 140 passing tests, with only the Docker real-daemon test skipped locally.
 
 The next path is:
 
-1. Commit and stamp a clean baseline.
-2. Enforce branch protection and required CI checks in GitHub.
-3. Run real Docker integration on a daemon-enabled runner or host.
-4. Supply approved model/tokenizer weights and execute the local LoRA/QLoRA path.
-5. Link baseline and candidate evidence to model manifests and promotion gates.
-6. Move to repository-level trajectories only after tool-SFT promotion evidence is reliable.
+1. Diagnose the zero-loss training result and improve dataset encoding or tokenization.
+2. Obtain a larger or instruction-compatible checkpoint if GPT-2 cannot generate structured tool calls reliably.
+3. Rerun base-versus-adapter benchmark evaluation under identical conditions.
+4. Promote only when all capability, correctness, security, and efficiency gates pass.
+5. Move to repository-level trajectories only after promotion.
 
 ## Run the MVP
 

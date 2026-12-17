@@ -1,0 +1,152 @@
+{
+  "status": "blocked",
+  "model_revision": "openai-gpt2-124m-azure-20201202",
+  "tokenizer_revision": "openai-gpt2-124m-azure-20201202",
+  "base_model_path": "C:\\Data\\models\\gpt2-124m-pytorch",
+  "candidate_adapter_path": "C:\\Data\\Iterexa\\experiments\\tool-smoke-v1\\adapter",
+  "base": {
+    "benchmark": "iterexa-tool-smoke-v1",
+    "benchmark_version": "1",
+    "seed": 42,
+    "model_revision": "deterministic-stub-v1",
+    "tokenizer_revision": "none",
+    "runtime_image": "iterexa-dev-sandbox:latest",
+    "tool_budget": 20,
+    "token_budget": 4096,
+    "timeout_seconds": 300,
+    "scorer_version": "iterexa-exact-action-v1",
+    "elapsed_seconds": 20.719,
+    "total": 5,
+    "passed": 0,
+    "pass_rate": 0.0,
+    "tool_validity_rate": 0.0,
+    "rows": [
+      {
+        "task_id": "smoke-001",
+        "status": "fail",
+        "tool_match": false,
+        "argument_match": false,
+        "generated": {
+          "tool": "",
+          "arguments": {}
+        }
+      },
+      {
+        "task_id": "smoke-002",
+        "status": "fail",
+        "tool_match": false,
+        "argument_match": false,
+        "generated": {
+          "tool": "",
+          "arguments": {}
+        }
+      },
+      {
+        "task_id": "smoke-003",
+        "status": "fail",
+        "tool_match": false,
+        "argument_match": true,
+        "generated": {
+          "tool": "",
+          "arguments": {}
+        }
+      },
+      {
+        "task_id": "smoke-004",
+        "status": "fail",
+        "tool_match": false,
+        "argument_match": false,
+        "generated": {
+          "tool": "",
+          "arguments": {}
+        }
+      },
+      {
+        "task_id": "smoke-005",
+        "status": "fail",
+        "tool_match": false,
+        "argument_match": true,
+        "generated": {
+          "tool": "",
+          "arguments": {}
+        }
+      }
+    ]
+  },
+  "candidate": {
+    "benchmark": "iterexa-tool-smoke-v1",
+    "benchmark_version": "1",
+    "seed": 42,
+    "model_revision": "deterministic-stub-v1",
+    "tokenizer_revision": "none",
+    "runtime_image": "iterexa-dev-sandbox:latest",
+    "tool_budget": 20,
+    "token_budget": 4096,
+    "timeout_seconds": 300,
+    "scorer_version": "iterexa-exact-action-v1",
+    "elapsed_seconds": 22.656,
+    "total": 5,
+    "passed": 0,
+    "pass_rate": 0.0,
+    "tool_validity_rate": 0.0,
+    "rows": [
+      {
+        "task_id": "smoke-001",
+        "status": "fail",
+        "tool_match": false,
+        "argument_match": false,
+        "generated": {
+          "tool": "",
+          "arguments": {}
+        }
+      },
+      {
+        "task_id": "smoke-002",
+        "status": "fail",
+        "tool_match": false,
+        "argument_match": false,
+        "generated": {
+          "tool": "",
+          "arguments": {}
+        }
+      },
+      {
+        "task_id": "smoke-003",
+        "status": "fail",
+        "tool_match": false,
+        "argument_match": true,
+        "generated": {
+          "tool": "",
+          "arguments": {}
+        }
+      },
+      {
+        "task_id": "smoke-004",
+        "status": "fail",
+        "tool_match": false,
+        "argument_match": false,
+        "generated": {
+          "tool": "",
+          "arguments": {}
+        }
+      },
+      {
+        "task_id": "smoke-005",
+        "status": "fail",
+        "tool_match": false,
+        "argument_match": true,
+        "generated": {
+          "tool": "",
+          "arguments": {}
+        }
+      }
+    ]
+  },
+  "gates": {
+    "capability": false,
+    "correctness": false,
+    "security": false,
+    "efficiency": true
+  },
+  "repository_sft": "blocked"
+}

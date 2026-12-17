@@ -2,7 +2,10 @@ import json
 from pathlib import Path
 
 from iterexa.data.quality import assign_reproducible_split
+from iterexa.tools.schema import TOOLS
 
+
+ALLOWED_DATASET_TOOLS = {tool["name"] for tool in TOOLS}
 
 REQUIRED_FIELDS = ("messages", "source", "license", "task_id")
 
@@ -40,7 +43,34 @@ def validate_tool_dataset(path: str) -> dict:
             errors.append(f"line {line_number}: messages must be a non-empty list")
             continue
 
-        if not any(message.get("role") == "assistant" for message in messages if isinstance(message, dict)):
+        assistant_count = 0
+        for message_index, message in enumerate(messages):
+            if not isinstance(message, dict):
+                errors.append(f"line {line_number}: message {message_index} must be an object")
+                continue
+            role = message.get("role")
+            content = message.get("content")
+            if role not in {"system", "user", "assistant", "tool"}:
+                errors.append(f"line {line_number}: unsupported message role {role!r}")
+            if not isinstance(content, str) or not content.strip():
+                errors.append(f"line {line_number}: message {message_index} content must be non-empty")
+            if role == "assistant":
+                assistant_count += 1
+                if isinstance(content, str) and content.lstrip().startswith("{"):
+                    try:
+                        tool_call = json.loads(content)
+                    except json.JSONDecodeError as exc:
+                        errors.append(f"line {line_number}: malformed assistant tool-call JSON: {exc.msg}")
+                    else:
+                        if isinstance(tool_call, dict) and ("tool" in tool_call or "arguments" in tool_call):
+                            tool_name = tool_call.get("tool")
+                            arguments = tool_call.get("arguments")
+                            if tool_name not in ALLOWED_DATASET_TOOLS:
+                                errors.append(f"line {line_number}: unapproved assistant tool {tool_name!r}")
+                            if not isinstance(arguments, dict):
+                                errors.append(f"line {line_number}: tool-call arguments must be an object")
+
+        if assistant_count == 0:
             errors.append(f"line {line_number}: assistant message is required")
 
         records.append(record)
@@ -57,6 +87,10 @@ def build_verified_tool_dataset(input_path: str, output_path: str, seed: int = 4
     target = Path(output_path)
     if not source.exists():
         raise FileNotFoundError(f"dataset not found: {input_path}")
+
+    validation = validate_tool_dataset(str(source))
+    if not validation["valid"]:
+        raise ValueError("verified tool dataset rejected: " + "; ".join(validation["errors"]))
 
     records = []
     errors = []

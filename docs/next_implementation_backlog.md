@@ -977,16 +977,26 @@ Do not optimize the model before you can reliably measure the model.
 
 ## Recommended Next Path
 
-The next milestone is not a new broad architecture. It is to turn the completed source-level foundation into trusted evidence.
+Real model acquisition and a CPU LoRA smoke run are complete, but promotion evidence is not sufficient.
 
-1. **Stamp the baseline** — review the full diff, run tests and governance checks, commit, and record the commit SHA.
-2. **Activate external controls** — configure GitHub branch protection and require the test, adversarial, dependency, and Docker checks.
-3. **Verify real execution** — run Docker integration and isolation tests on a Linux host or GitHub runner with a daemon.
-4. **Supply a real checkpoint** — provide an approved base-model revision and tokenizer revision without downloading unknown weights.
-5. **Train Tool-Use SFT** — rebuild the verified dataset, execute the LoRA/QLoRA trainer, and preserve the structured training report.
-6. **Create candidate evidence** — run the identical frozen benchmark for base and adapter models.
-7. **Enforce promotion gates** — require capability, correctness, security, and efficiency thresholds before registering an adapter.
-8. **Advance to repository SFT** — only after tool reliability and adapter promotion are demonstrated.
+- Base checkpoint: GPT-2 124M, 124,439,808 parameters
+- Source: public Azure GPT-2 124M checkpoint
+- Source revision: `openai-gpt2-124m-azure-20201202`
+- Tiny-overfit gate: passed; loss improved from 3.2632 to 0.0113 (99.65%)
+- 20-step LoRA run: initial/final loss 2.7624/2.5656; 87 supervised tokens; 96 LoRA tensors updated
+- Base benchmark: 0/5 passed
+- Candidate benchmark: 0/5 passed
+- Promotion: blocked by capability, correctness, and security
+- Repository SFT: blocked
+
+Required next work:
+
+1. Replace GPT-2 with an approved instruction-tuned 1–3B checkpoint that can emit structured tool calls.
+2. Improve candidate benchmark prompting and held-out dataset diversity.
+3. Run base and candidate evaluations under identical conditions and require a real capability improvement.
+4. Require correctness 5/5, allowed-tool security, and bounded efficiency.
+5. Register and promote only a candidate that passes every gate.
+6. Begin repository SFT only after Tool-Use SFT promotion succeeds.
 
 Deferred until the above evidence exists:
 

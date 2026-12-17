@@ -51,6 +51,9 @@ Verified now:
 
 Still open:
 
+- The training harness is repaired and validated: a tiny overfit test reduced loss from 3.2632 to 0.0113, and a 20-step LoRA run produced 96 finite gradient updates with initial/final loss 2.7624/2.5656.
+- GPT-2 124M base and candidate both pass 0/5 frozen tool tasks, so capability, correctness, and security are blocked for promotion.
+- Repository SFT remains blocked until Tool-Use SFT earns a real capability gain.
 - Commit the 2026-12-14 checkpoint and stamp a clean baseline commit SHA.
 - Branch protection and required checks enforcement must be configured in repository settings.
 - Real Docker isolation must be verified by an environment with a Docker daemon.
