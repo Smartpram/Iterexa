@@ -1,12 +1,55 @@
+# Python
 __pycache__/
 *.py[cod]
+*.so
 .pytest_cache/
+.coverage
+htmlcov/
 .venv/
+venv/
+env/
 *.egg-info/
+.mypy_cache/
+.ruff_cache/
+
+# Build and distributions
+build/
+dist/
+*.whl
+*.tar.gz
+
+# Runtime state
 .trajectories/
 .audit/
 .model_registry/
-build/
-dist/
-.coverage
-htmlcov/
+logs/
+*.log
+
+# Environment and local configuration
+.env
+.env.*
+!.env.example
+*.local
+
+# Editors and IDE state
+.vscode/
+.idea/
+*.code-workspace
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Model and training artifacts
+# Base checkpoints and downloaded weights remain outside normal source control.
+*.bin
+*.safetensors
+*.onnx
+*.gguf
+*.pt
+*.pth
+checkpoints/
+checkpoint-*/
+models/
+.adapters/
+adapters/

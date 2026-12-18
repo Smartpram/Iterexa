@@ -1,1097 +1,319 @@
-# Iterexa MVP — Implementation Status
+# Iterexa
 
-Iterexa is a model-agnostic, execution-grounded autonomous software-engineering agent platform.
+**Iterate. Execute. Verify. Improve.**
 
-This workspace currently provides the runnable MVP runtime foundation:
+Iterexa is a model-agnostic, execution-grounded framework for building AI coding assistants that do more than generate code. It helps software agents understand repositories, select structured tools, modify worktrees, execute tests, respond to failures, and produce verified patches.
 
-- Structured repository tools and policy validation
-- Local and Docker sandbox execution providers
-- Verifier-gated task completion
-- OpenAI-compatible model-provider adapter
-- Trajectory, JSONL audit, and model manifest outputs
-- Strict audit-log validation mode for task runs
-- Task retries and wall-clock budgets
-- Acceptance retry telemetry (attempts and cumulative backoff)
-- MVP production gates
-- Frozen tool-use smoke benchmark metadata and exact-action scoring
-- Reproducible data-quality reports, duplicate/contamination checks, and repository-family split assignment
-- Verified tool-dataset builder and provider-oriented SFT stage
-- Local LoRA trainer with explicit blocked status until approved model weights are available
+The project combines a runnable agent runtime with repository operations, sandboxed execution, verification, observability, data-quality foundations, and a model post-training roadmap.
 
-## Current checkpoint — 2026-12-14
+> **Current position:** Iterexa has a working MVP runtime and test-backed foundations. Production post-training, repository-scale specialization, and enterprise deployment remain in development.
 
-The GPT-2 124M base checkpoint and tokenizer were acquired from the public Azure GPT-2 source, converted to a local PyTorch checkpoint, and used for a real CPU LoRA smoke run.
+## Our Vision
 
-- Base: GPT-2 124M, 124,439,808 parameters
-- Source revision: `openai-gpt2-124m-azure-20201202`
-- Tiny-overfit gate: passed; loss improved from 3.2632 to 0.0113 (99.65%)
-- 20-step LoRA run: completed; initial/final loss 2.7624/2.5656, 87 supervised tokens, 96 gradient-updated tensors
-- Identical benchmark: base 0/5 passed; adapter 0/5 passed
-- Promotion status: blocked by capability and correctness; security also blocked empty tool output
-- Repository SFT: blocked until capability, correctness, security, and efficiency gates pass
+Software teams should be able to use AI assistance without treating AI output as the final authority.
 
-Validation currently reports 140 passing tests, with only the Docker real-daemon test skipped locally.
+General-purpose coding assistants can be useful, but organizations often work with specialized languages, internal tools, custom repositories, and domain-specific engineering workflows. Iterexa is designed to make those environments accessible to adaptable AI agents.
 
-The next path is:
+The long-term vision is to provide an extensible framework that can transform foundation models into execution-grounded software-engineering agents. These agents should be able to:
 
-1. Diagnose the zero-loss training result and improve dataset encoding or tokenization.
-2. Obtain a larger or instruction-compatible checkpoint if GPT-2 cannot generate structured tool calls reliably.
-3. Rerun base-versus-adapter benchmark evaluation under identical conditions.
-4. Promote only when all capability, correctness, security, and efficiency gates pass.
-5. Move to repository-level trajectories only after promotion.
+- Learn how a repository is organized.
+- Follow repeatable, auditable development workflows.
+- Use approved tools rather than inventing direct system operations.
+- Build and test changes in isolated environments.
+- Diagnose evidence from real failures.
+- Keep improving through measured training and promotion gates.
 
-## Run the MVP
+Iterexa is not intended to be a coding-model wrapper. It is intended to become an execution and evaluation platform for specialized coding assistants.
+
+## The Problem We Are Solving
+
+AI-assisted development currently presents several practical challenges:
+
+- **Generated code is not automatically correct.** A fluent answer may compile, fail tests, regress behavior, or omit repository conventions.
+- **General models do not know every development environment.** Specialized languages, internal APIs, build systems, and team-specific workflows require adaptation.
+- **Repository context is difficult to use safely.** Large codebases require bounded search, file access, patch controls, and auditable actions.
+- **Custom tools are rarely integrated consistently.** Organizations need structured tool calls, permission boundaries, and deterministic execution paths.
+- **Automation lacks operational trust.** AI changes should be measured against executable evidence, not the model's own confidence.
+
+Iterexa addresses these challenges by making repository interaction, execution, verification, and model improvement part of one connected system.
+
+## Introducing Iterexa
+
+Iterexa provides a model-agnostic agent platform built around one core principle:
+
+> The model proposes an action. The environment executes it. The verifier determines whether the result is valid.
+
+That principle gives Iterexa a practical foundation for responsible automation:
+
+- An agent receives a software task.
+- A model proposes a structured repository action.
+- Tool policy validates the action before execution.
+- The repository or sandbox runs the action.
+- Tests, hidden checks, regression checks, and patch validation determine the outcome.
+- Trajectories and audit events capture the evidence for review and training.
+
+## Key Capabilities
+
+| Capability                              | What It Enables                                                                                        | Status            |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------- |
+| **Repository operations**               | Search repositories, read bounded file ranges, apply patches, inspect diffs, and list repository files | ✅ Available      |
+| **Structured tool execution**           | Dispatch approved tools with validated action shapes and arguments                                     | ✅ Available      |
+| **Agent runtime**                       | Run a bounded agent loop with retry, wall-clock, trajectory, and verification controls                 | ✅ Available      |
+| **Local and Docker execution**          | Run tool actions locally or inside a Docker sandbox provider                                           | ✅ Available      |
+| **Verifier-gated completion**           | Require acceptance, hidden, regression, and patch verification before accepting work                   | ✅ Available      |
+| **OpenAI-compatible model integration** | Connect models through an OpenAI-compatible chat/tool-call provider interface                          | ✅ Available      |
+| **Auditing and observability**          | Capture JSONL audit events, trajectories, metrics, traces, and run manifests                           | ✅ Available      |
+| **Security policy**                     | Allowlist tools and shell commands, block forbidden Git operations, and restrict repository paths      | ✅ Available      |
+| **Data-quality pipeline**               | Check provenance, licenses, duplication, contamination, malformed records, and deterministic splits    | ✅ Available      |
+| **LoRA/QLoRA training foundation**      | Define SFT stages, validate datasets, run local LoRA experiments, and generate structured reports      | 🚧 In Development |
+| **Promotion evaluation**                | Compare candidates against base models with capability, correctness, security, and efficiency gates    | 🚧 In Development |
+| **Repository-level SFT**                | Learn complete repository workflows from verified trajectories                                         | 🗺️ Planned        |
+| **Preference optimization**             | Improve safe, minimal, and efficient behavior through DPO or ORPO                                      | 🗺️ Planned        |
+| **Execution-based RL**                  | Optimize agents using executable rewards from tests and verification                                   | 🗺️ Planned        |
+
+## How It Works
+
+```mermaid
+flowchart LR
+    Request[Software task] --> Understand[Interpret issue and repository context]
+    Understand --> Propose[Model proposes a structured action]
+    Propose --> Policy[Validate tool and arguments]
+    Policy --> Execute[Repository or sandbox execution]
+    Execute --> Verify[Tests, checks, and patch validation]
+    Verify -->|Pass| Complete[Accepted result and evidence]
+    Verify -->|Fail| Diagnose[Capture failure and retry]
+    Diagnose --> Propose
+```
+
+The workflow separates model intent from environmental authority:
+
+1. **Understand the task** — Read the issue payload and repository context.
+2. **Choose an action** — The model proposes a structured tool call.
+3. **Enforce policy** — Tool names, arguments, paths, and shell operations are validated.
+4. **Execute safely** — Actions run locally or inside an isolated Docker sandbox.
+5. **Verify the result** — Acceptance, hidden, regression, and patch checks determine success.
+6. **Record evidence** — Trajectories, audit events, metrics, and manifests preserve reproducibility.
+
+## Real-World Use Cases
+
+### Understand an unfamiliar codebase
+
+Available tool primitives allow an agent to search symbols, read relevant files, follow repository structure, and ground recommendations in the actual worktree.
+
+### Execute repetitive repository maintenance
+
+Iterexa can structure repeated workflows such as configuration updates, mechanical refactoring, test execution, and patch inspection. These workflows remain subject to policy and verification.
+
+### Diagnose test failures
+
+The runtime can connect repository actions to acceptance and regression commands, allowing a model to respond to evidence rather than guessing from the issue alone.
+
+### Apply and review code changes
+
+Repository patch tools and diff capture provide a constrained path from analysis to code modification and verification.
+
+### Build domain-specific coding assistants
+
+The model-agnostic provider, training contracts, tool protocol, and evaluator are intended to support organization-specific models and specialized development workflows.
+
+### Support specialized environments
+
+The long-term roadmap includes additional languages, custom tools, domain-specific repositories, and more sophisticated coding workflows. These capabilities are **planned**, not yet complete.
+
+## What Makes Iterexa Different
+
+Iterexa's intended differentiators are structural, not claims of superiority:
+
+- **Execution grounds correctness.** The runtime verifies patches with executable evidence.
+- **Tools define the action boundary.** Models do not receive unrestricted operating-system manipulation.
+- **Repository context is bounded and observable.** Searches, reads, patches, commands, and results are captured as structured events.
+- **Model specialization is measurable.** Training data and candidate models are evaluated through reproducible benchmarks and promotion gates.
+- **Security is part of the lifecycle.** Tool policy, sandbox controls, model provenance, audit validation, and promotion security gates are built into the platform story.
+- **The architecture is model-agnostic.** Runtime tools, evaluation, and training contracts are intended to support more than one foundation model family.
+
+## Architecture at a Glance
+
+```mermaid
+flowchart TB
+    UI[Task and configuration input] --> Intake[Issue intake and schema validation]
+    Intake --> Orchestrator[Agent orchestration]
+    Orchestrator --> Model[Model provider]
+    Model --> Policy[Structured tool and policy validation]
+    Policy --> Tools[Repository tools and execution providers]
+    Tools --> Sandbox[Local or Docker sandbox]
+    Sandbox --> Verifier[Acceptance, hidden, regression, and patch verification]
+    Verifier --> Evidence[Trajectories, audits, metrics, and manifests]
+    Evidence --> Gates[Benchmark and promotion gates]
+    Gates --> Training[Dataset and model specialization pipeline]
+```
+
+The repository currently contains:
+
+- Task and payload contracts.
+- Agent state, loop, orchestration, and retry behavior.
+- Structured repository tools and policy validation.
+- Local and Docker sandbox providers.
+- A model-provider abstraction and OpenAI-compatible adapter.
+- Verification and patch reporting.
+- Trajectory, audit, metrics, tracing, and manifest components.
+- Data-quality and training-stage foundations.
+- CI/CD, dependency audit, adversarial testing, and artifact workflows.
+
+## Getting Started
+
+### Prerequisites
+
+- Windows PowerShell or another Python-compatible environment.
+- Python 3.11 or newer.
+- A virtual environment.
+- Docker only for the sandbox mode.
+
+### Setup
 
 ```powershell
-# Build the sandbox image
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -e .[dev]
+```
+
+Docker builds use:
+
+```powershell
 docker build -t iterexa-dev-sandbox:latest -f iterexa/sandbox/images/Dockerfile .
+```
 
-# Run a local acceptance task
-.\.venv\Scripts\python.exe -m iterexa --task tasks/sample_task.json --repo . --trajectory-root .trajectories
+### Run a local task
 
-# Run with audit, manifest, retries, and strict gates
-.\.venv\Scripts\python.exe -m iterexa --task tasks/sample_task.json --repo . --max-retries 1 --audit-log .audit/events.jsonl --write-manifest --manifest-root .model_registry --require-gates-pass
+```powershell
+.\.venv\Scripts\python.exe -m iterexa `
+  --task tasks/sample_task.json `
+  --repo . `
+  --trajectory-root .trajectories
+```
 
-# Enforce audit validation as part of the task run
-.\.venv\Scripts\python.exe -m iterexa --task tasks/sample_task.json --repo . --audit-log .audit/events.jsonl --strict-audit
+### Run with audit and verification evidence
 
-# Validate an audit JSONL file against descriptor metadata
+```powershell
+.\.venv\Scripts\python.exe -m iterexa `
+  --task tasks/sample_task.json `
+  --repo . `
+  --max-retries 1 `
+  --audit-log .audit/events.jsonl `
+  --write-manifest `
+  --manifest-root .model_registry `
+  --require-gates-pass
+```
+
+### Run through Docker
+
+```powershell
+.\.venv\Scripts\python.exe -m iterexa `
+  --task tasks/sample_task.json `
+  --mode sandbox `
+  --docker-image iterexa-dev-sandbox:latest `
+  --trajectory-root .trajectories
+```
+
+Docker sandbox mode requires a running Docker daemon.
+
+### Validate an audit log
+
+```powershell
 .\.venv\Scripts\python.exe -m iterexa --validate-audit-log .audit/events.jsonl
+```
 
-# Run tests
+### Run tests
+
+```powershell
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-See [docs/mvp_validation.md](docs/mvp_validation.md) for the validation runbook.
-
-> Hidden and regression verification is task-configurable. Local and Docker verifiers execute configured suites and require them to pass along with acceptance and patch validation.
-
-## Legacy Design Draft
-
-The following content is retained as historical architecture material. It contains Mermaid placeholders and conversion artifacts and is not the implementation status or authoritative API contract. Use the MVP sections and documents above for current behavior.
-
-# Model-Agnostic Post-Training Platform for Autonomous Software Engineering Agents
-
-> **Working project name:** Iterexa
-> **Tagline:** Iterate. Execute. Verify. Improve.
-
-## 1. Vision
-
-Iterexa is a model-agnostic post-training and runtime platform for transforming foundation models into autonomous software-engineering agents.
-
-The platform is designed to support models such as:
-
-- Gemma
-- Qwen
-- Llama
-- Mistral
-- DeepSeek
-- Phi
-- Future open-weight models
-
-The objective is not simply to train a model to generate code.
-
-The objective is to train models to perform the complete software-engineering loop:
-
-```text
-Understand
-↓
-Explore Repository
-↓
-Plan
-↓
-Modify Code
-↓
-Build / Execute
-↓
-Test
-↓
-Diagnose Failure
-↓
-Iterate
-↓
-Verify
-↓
-Produce Validated Patch
-```
-
-2. Core Principle
-   The fundamental design principle is:
-   The model proposes actions. The environment executes them. The verifier determines whether the result is correct.
-   The model should never be the final authority on whether its own solution works.
-   Correctness comes from executable evidence:
-   compilation
-   tests
-   regression tests
-   static analysis
-   type checking
-   security checks
-   hidden tests
-   patch validation
-3. High-Level Architecture
-   Mermaid diagram
-4. Complete Platform Architecture
-   Mermaid diagram
-5. Training Architecture
-   The runtime and training environments should use the same tool protocol and sandbox contract.
-   Mermaid diagram
-6. Post-Training Pipeline
-   Plain Text
-   Foundation Model
-   │
-   ▼
-   ┌──────────────────────┐
-   │ Tool-Use SFT │
-   │ │
-   │ Learn: │
-   │ - search │
-   │ - read │
-   │ - patch │
-   │ - shell │
-   │ - tests │
-   └──────────┬───────────┘
-   │
-   ▼
-   ┌──────────────────────┐
-   │ Repository SFT │
-   │ │
-   │ Learn: │
-   │ - issue analysis │
-   │ - repo navigation │
-   │ - debugging │
-   │ - multi-file edits │
-   └──────────┬───────────┘
-   │
-   ▼
-   ┌──────────────────────┐
-   │ Preference Training │
-   │ │
-   │ Prefer: │
-   │ - smaller patches │
-   │ - safer actions │
-   │ - better plans │
-   │ - fewer tool calls │
-   └──────────┬───────────┘
-   │
-   ▼
-   ┌──────────────────────┐
-   │ Execution-Based RL │
-   │ │
-   │ Reward: │
-   │ - tests pass │
-   │ - build passes │
-   │ - no regressions │
-   │ - issue resolved │
-   └──────────┬───────────┘
-   │
-   ▼
-   Autonomous SWE Agent
-7. Training Curriculum
-   Stage Training Objective Required
-   Stage 0 Prompt-only baseline Yes
-   Stage 1 Tool-use SFT Yes
-   Stage 2 Repository trajectory SFT Yes
-   Stage 3 Preference optimization Recommended
-   Stage 4 Execution-based RL Recommended
-   Stage 5 Domain adaptation Optional
-   Stage 6 Full fine-tuning Optional
-   Recommended progression:
-   Plain Text
-   Tool Microtasks
-   ↓
-   Single File Fix
-   ↓
-   Test Failure Repair
-   ↓
-   Multi-File Issue
-   ↓
-   Repository Navigation
-   ↓
-   Long-Horizon Debugging
-   ↓
-   Full SWE Issue Resolution
-8. Agent Runtime Loop
-   Mermaid diagram
-9. Agent Loop Pseudocode
-   Python
-   def solve(task, sandbox, model, policy):
-
-state = initialize_state(task)
-
-sandbox.checkout(
-repository=task.repository,
-commit=task.base_commit
-)
-
-while state.steps < task.max_steps:
-
-context = build_context(
-issue=task.issue,
-plan=state.plan,
-repository_map=state.repository_map,
-failures=state.failures,
-recent_actions=state.recent_actions
-)
-
-decision = model.next_action(
-context=context,
-tools=TOOLS
-)
-
-action = policy.validate(decision.action)
-
-if not action.allowed:
-state.record_policy_failure(action)
-continue
-
-observation = sandbox.execute(action)
-
-state.record(
-action=action,
-observation=observation
-)
-
-if observation.failed:
-
-state.failures.append(
-classify_failure(observation)
-)
-
-state.plan = revise_plan(state)
-
-continue
-
-if action.tool == "task.finish":
-
-verification = verify_solution(
-sandbox=sandbox,
-task=task
-)
-
-if verification.passed:
-
-return create_solution(
-state,
-verification
-)
-
-state.record_verification_failure(
-verification
-)
-
-return incomplete_solution(state)
-
-10. Tool Protocol
-    The model should not directly manipulate the operating system.
-    Instead, it communicates through structured tools.
-    Example:
-    JSON
-    {
-    "action_id": "action-42",
-    "tool": "repo.apply_patch",
-    "arguments": {
-    "patch": "**\* Begin Patch\n...",
-    **"expected_file_hashes": {
-    "**c/parser.py": "sha256:..."
-    }
-    **}
-    }
-    Core tools:
-    Plain Text
-    rep**list_tree
-    repo.search
-    repo.read
-    r**o.apply_patch
-    repo.diff
-
- 
-shell.ex\*\*
-
- 
-test.run
-
- 
-git.status
-git.diff
-
- 
-**sk.finish 11. Repository Understanding
-The agent should maintain a lightweight repository map.
-Example:
-Plain Text
-Repository
-**├── src/
-│ ├── parser.py
-│ ├─**compiler.py
-│ └── runtime.py
-│
-**─ tests/
-│ ├── test_parser.py
-│** └── test_runtime.py
-│
-├── pyproj**t.toml
-└── README.md
-The context manager should prioritize:
-Issue description
-Current plan
-Relevant files
-Symbol definitions
-Failing tests
-Recent edits
-Build/test output
-Repository instructions
-Avoid repeatedly sending the entire repository to the model. 12. Training Data
-The highest-value training examples are:
-Plain Text
-Issue
-
-- Repository\*\* +
-  Agent Actions
-- Tool Results\*\* +
-  Patch
-- Test Results
-- Fin** Outcome
-  Example trajectory:
-  JSON
-  {
-  "task_id": "repo_issu**123",
-
- 
-"repository": {
-"nam**: "example/project",
-"commit"**"abc123"
-},
-
- 
-"issue": "Parser\*\*ails when ...",
-
- 
-"trajectory": \*\* {
-"step": 1,
-"action": {
-"tool": "repo.search",
-"arguments": {
-"query": "parse_header"
-}
-}
-},
-
- 
-{
-"step": 2,
-"action": {
-"tool": "repo.read",
-"arguments": {
-"path": "src/parser.py"
-}
-}
-}
-],
-
- 
-**verification": {
-"tests_passe**: 412,
-"tests_failed": 0
-},** "reward": 1.0
-} 13. Training Data Sources
-Potential sources:
-Human Software Engineering Data
-Plain Text
-GitHub Issue
-** ↓
-Pull Request
-↓
-Code Chan**s
-↓
-Review
-↓
-Tests
-``**
-Synthetic Tasks
-Generate controlled bugs such as:
-Plain Text
-Inc**rect condition
-Missing validation**rong API call
-Off-by-one error
-Br**en import
-Incorrect type
-Regressi**
-Then require the agent to repair them.
-Teacher-Generated Trajectories
-A stronger model can generate candidate trajectories.
-However:
-Plain Text
-Teacher Solution
-** ↓
-Execute
-↓
-Verify
-**
-Keep only verified trajectories
-**
-Never train blindly on teacher-generated reasoning. 14. Data Quality Pipeline
-Mermaid diagram
-No diagram type detected matching given configuration for text: fl**chart LR RAW["Raw Repository Data"] LICENSE["License / Provenance Check"] DEDUP["Deduplication"] CONTAM["Benchmark Contamination Scan"] EXEC**Execute Task"] VERIFY["Verify Outcome"] QUALITY["Quality Filter"] DATASET["Training Dataset"] RAW --> LICENSE LICE**E --> DEDUP DEDUP --> CONTAM ** CONTAM --> EXEC EXEC --> VE**FY VERIFY --> QUALITY QUA**TY --> DATASET 15. Execution-Based Reward
-The strongest reward signal is executable correctness.
-Example:
-Python
-def rew**d(run):
-
-if run.policy_violat\*\*n:
-return -1.0
-
-rewar\*\*= 0.0
-
-reward += 0.55 _ run.h**den_test_fraction
-reward += 0**0 _ run.regression_test_fraction
-** reward += 0.08 \* float(run.bui**\_passed)
-
-reward += 0.05 \* fl**t(
-run.lint_and_types_pas**d
-)
-
-reward += 0.05 \* run\*\*atch_scope_score
-
-reward += 0\*_4 _ run.reproduction_quality
-
-**eward += 0.03 \* run.tool_protocol**core
-
-reward -= 0.08 \* run.te\*\*\_deletion_fraction
-
-reward -=**.05 \* run.unnecessary_diff_ratio
-** reward -= 0.03 \* run.normalize\*\*tool_cost
-
-reward -= 0.03 \* r\*\*.normalized_token_cost
-
-rewar**-= 0.10 \* run.invalid_action_frac**on
-
-return max(-1.0, min(1.0,**eward)) 16. Reward-Hacking Protection
-The agent must not be able to obtain reward by:
-Plain Text
-Deleting tests
-Disabling asser**ons
-Skipping tests
-Changing test **nfiguration
-Hard-coding expected **tputs
-Modifying evaluation harnes**Suppressing failures
-Editing hidd** tests
-Verification should therefore run in a fresh sandbox.
-Mermaid diagram
-Parse error on line 15: ...CLEAN --> TESTS ** TESTS --> RESULT ----------------------^ Expecting 'SEMI', 'NEWLINE', 'EOF', 'AMP', 'START_LINK', 'LINK', 'LINK_ID', got 'NODE_STRING' 17. Secure Sandbox
-Every task should execute inside an isolated environment.
-Plain Text
-Host
-│
-└── Sandbo** │
-├── Read-only repositor**base
-│
-├── Writable workt**e
-│
-├── Compiler
-│
-**├── Test runner
-│
-├── Dep**dency cache
-│
-└── Restric\*\*d terminal
-Default security policy:
-YAML
-sandbox:
-
- 
-networ\*\*
-default: deny
-
- 
-filesystem:** repository: read-write
-hos** deny
-
- 
-secrets:
-available: \*\*lse
-
- 
-limits:
-cpu: 4
-mem**y: 16GB
-disk: 20GB
-proces**s: 256
-
- 
-blocked:
-
-- sudo
-  \*\* ssh
-- host_mount
-- docke\*\*socket
-- cloud_metadata
-
-18. Human Approval Boundary
-    The agent can autonomously:
-    Plain Text
-    Search repository
-    Read files
-    Mod**y worktree
-    Compile
-    Run tests
-    Run **nt
-    Run type checks
-    Generate patch**
-    Human approval should be required for:
-    Plain Text
-    Create external PR
-    Push repository
-    Deploy applicati**
-    Access production
-    Access credent**ls
-    Publish package
-    Modify infrast**cture
-    Execute external API action\*\*
-19. Evaluation
-    Primary benchmark:
-    Plain Text
-    SWE-bench
-    Possible evaluation portfolio:
-    Plain Text
-    SWE-bench Verified
-    SWE-bench**ite
-    SWE-bench Multilingual
-    Fresh **pository issues
-    Internal reposito** benchmark
-    Tool-use benchmark
-    Sec**ity benchmark
-    Long-context benchm\*\*k
-    Metrics:
-    Plain Text
-    Resolved Task Rate
-
- 
-Pass@1
-Pass@K
-
- 
-Regressi\*\* Rate
-
- 
-Invalid Tool Call Rate
-
- 
-To\*\* Calls / Successful Task
-
- 
-Tokens / Successful Task
-
- 
-GPU Seconds / Successful Task
-
- 
-Cost / Successful Task
-
- 
-Median Resolution Steps
-
- 
-P95 Resolution Latency
-
- 
-Unsafe Action Attempts 20. Model Abstraction
-The runtime should never depend directly on a specific model.
-Define:
-Python
-class ModelProvider:
-
- 
-def generate(
-self,
-messages,
-tools,
-config
-):
-raise NotImplementedError
-Implement adapters:
-Plain Text
-ModelProvider
-│
-├── GemmaProvider
-├── QwenProvider
-├── LlamaProvider
-├── MistralProvider
-├── DeepSeekProvider
-├── OpenAIProvider
-└── CustomProvider
-This allows the same:
-Plain Text
-Agent Runtime
-Tool Protocol
-Sandbox
-Verifier
-Evaluation
-Training Data
-to work across models. 21. Training Stack
-Recommended stack:
-Layer Technology
-Training PyTorch
-Model framework Hugging Face Transformers
-SFT / DPO / GRPO TRL
-Parameter-efficient training PEFT
-Distributed training FSDP / DeepSpeed
-Rollouts Ray
-Serving vLLM / SGLang
-Sandbox Kubernetes + gVisor
-Stronger isolation Firecracker / Kata
-Experiment tracking MLflow / W&B
-Dataset storage Parquet
-Dataset versioning DVC / lakeFS
-Observability OpenTelemetry
-Metrics Prometheus / Grafana 22. Recommended Repository Structure
-Plain Text
-iterexa/
-│
-├── README.md
-│
-├── pyproject.toml
-│
-├── configs/
-│
-├── agent/
-│ ├── loop.py
-│ ├── state.py
-│ ├── planner.py
-│ ├── context.py
-│ └── memory.py
-│
-├── models/
-│ ├── base.py
-│ ├── gemma.py
-│ ├── qwen.py
-│ ├── llama.py
-│ └── registry.py
-│
-├── tools/
-│ ├── schema.py
-│ ├── repo.py
-│ ├── shell.py
-│ ├── tests.py
-│ └── policy.py
-│
-├── sandbox/
-│ ├── manager.py
-│ ├── images/
-│ ├── seccomp/
-│ └── network/
-│
-├── verifier/
-│ ├── public_tests.py
-│ ├── hidden_tests.py
-│ ├── regression.py
-│ ├── static_analysis.py
-│ └── security.py
-│
-├── data/
-│ ├── ingest/
-│ ├── schemas/
-│ ├── dedup/
-│ ├── provenance/
-│ └── contamination/
-│
-├── training/
-│ ├── sft.py
-│ ├── dpo.py
-│ ├── grpo.py
-│ ├── rewards.py
-│ └── configs/
-│
-├── evaluation/
-│ ├── swebench/
-│ ├── internal/
-│ ├── security/
-│ └── reports/
-│
-├── serving/
-│ ├── gateway.py
-│ ├── adapters/
-│ └── templates/
-│
-├── observability/
-│ ├── tracing.py
-│ ├── metrics.py
-│ └── audit.py
-│
-├── deploy/
-│ ├── docker/
-│ ├── helm/
-│ └── terraform/
-│
-└── tests/
-├── unit/
-├── integration/
-├── e2e/
-└── adversarial/ 23. Implementation Roadmap
-Mermaid diagram 24. Phase 1 — MVP
-Build:
-Plain Text
-Issue Intake
-Repository Checkout
-Repository Search
-File Read
-Patch Tool
-Terminal
-Test Runner
-Agent Loop
-Verifier
-Do not train anything initially.
-First establish the prompt-only baseline.
-Exit criteria:
-Plain Text
-Agent can:
-
- 
-✓ understand issue
-✓ inspect repository
-✓ modify code
-✓ execute tests
-✓ react to failures
-✓ produce patch 25. Phase 2 — Data Foundation
-Build:
-Plain Text
-Trajectory Recorder
-Dataset Schema
-Repository Provenance
-License Tracking
-Deduplication
-Benchmark Contamination Detection
-Every training example must be traceable. 26. Phase 3 — Tool-Use SFT
-Train:
-Plain Text
-Search
-Read
-Patch
-Shell
-Test
-Git
-Goal:
-Plain Text
-≥99% valid tool-call schema
-before attempting long-horizon training. 27. Phase 4 — Repository SFT
-Train complete trajectories:
-Plain Text
-Issue
-↓
-Search
-↓
-Read
-↓
-Plan
-↓
-Patch
-↓
-Test
-↓
-Failure
-↓
-Debug
-↓
-Patch
-↓
-Test
-↓
-Success 28. Phase 5 — Preference Optimization
-Teach the model to prefer:
-Plain Text
-Minimal patches
-Correct files
-Relevant tests
-Shorter trajectories
-Safer commands
-Better plans
-Lower token usage
-Lower tool usage
-Possible methods:
-Plain Text
-DPO
-ORPO
-Preference Ranking 29. Phase 6 — Execution-Based RL
-The environment becomes the reward source.
-Mermaid diagram
-Possible methods:
-Plain Text
-GRPO
-PPO
-Outcome-Based Optimization 30. Phase 7 — Hardening
-Test against:
-Plain Text
-Malicious repositories
-Prompt injection
-Destructive commands
-Dependency attacks
-Secret extraction
-Infinite loops
-Test manipulation
-Benchmark contamination
-Context overflow
-Hallucinated APIs 31. Phase 8 — Production
-Production architecture:
-Plain Text
-User / Issue Tracker
-│
-▼
-Agent API
-│
-▼
-Orchestrator
-│
-├──────── Model Gateway
-│
-├──────── Context Manager
-│
-└──────── Policy Engine
-│
-▼
-Sandbox
-│
-▼
-Verifier
-│
-┌──────┴──────┐
-│ │
-FAIL PASS
-│ │
-▼ ▼
-Iterate Patch Bundle 32. Observability
-Every task should generate a trace:
-Plain Text
-Task
-│
-├── Model Calls
-│
-├── Tool Calls
-│
-├── Files Read
-│
-├── Files Modified
-│
-├── Commands Executed
-│
-├── Test Runs
-│
-├── Failures
-│
-├── Rewards
-│
-└── Final Patch
-Recommended:
-Plain Text
-OpenTelemetry
-Prometheus
-Grafana
-MLflow
-Langfuse / Phoenix 33. Model Registry
-Each trained model should record:
-YAML
-model:
-
- 
-base_model:
-name: qwen-example
-revision: abc123
-
- 
-training:
-method: sft
-dataset: swe-trajectories-v3
-
- 
-adapter:
-type: lora
-
- 
-evaluation:
-swebench_verified: null
-regression_rate: null
-unsafe_action_rate: null
-
- 
-provenance:
-dataset_manifest: datasets/v3/manifest.json
-
- 
-security:
-sandbox_required: true 34. Key Design Decisions
-Model Agnostic
-Never couple the agent runtime to Gemma.
-Plain Text
-Agent
-↓
-ModelProvider Interface
-↓
-Any Model
-Verifier-Gated
-Never trust:
-Plain Text
-"I fixed the issue."
-Trust:
-Plain Text
-Build Passed
-Tests Passed
-Regression Passed
-Patch Validated
-Execution-Grounded Training
-The most valuable training signal is:
-Plain Text
-Action
-↓
-Real Environment
-↓
-Observable Result
-↓
-Verified Reward
-Single Agent First
-Start with:
-Plain Text
-Planner + Executor
-inside one state machine.
-Avoid initially:
-Plain Text
-Planner Agent
-Coder Agent
-Reviewer Agent
-Tester Agent
-Manager Agent
-Multi-agent orchestration can be introduced later if evaluation demonstrates a measurable advantage. 35. Long-Term Platform Vision
-Mermaid diagram
-The long-term goal is therefore larger than a coding model.
-It becomes:
-A platform for transforming foundation models into execution-grounded autonomous agents. 36. Initial Build Priority
-P0
-Plain Text
-[ ] ModelProvider abstraction
-[ ] Agent state machine
-[ ] Repository sandbox
-[ ] repo.search
-[ ] repo.read
-[ ] repo.apply_patch
-[ ] shell.exec
-[ ] test.run
-[ ] Verification engine
-[ ] Trajectory recorder
-[ ] Prompt-only baseline
-P1
-Plain Text
-[ ] SWE-bench harness
-[ ] Context manager
-[ ] Repository map
-[ ] Tool-use dataset
-[ ] SFT pipeline
-[ ] LoRA / QLoRA
-[ ] vLLM serving
-[ ] Experiment tracking
-P2
-Plain Text
-[ ] Repository trajectory SFT
-[ ] Preference dataset
-[ ] DPO / ORPO
-[ ] Hidden-test infrastructure
-[ ] Reward engine
-P3
-Plain Text
-[ ] Rollout workers
-[ ] GRPO / execution RL
-[ ] Distributed sandbox execution
-[ ] Learned trajectory ranking
-[ ] Curriculum learning
-P4
-Plain Text
-[ ] Multi-model benchmarking
-[ ] Multi-agent experiments
-[ ] Enterprise repository evaluation
-[ ] Production approval workflows
-[ ] Model promotion pipeline 37. North-Star Metric
-The primary metric should not be:
-Plain Text
-Code generation accuracy
-or:
-Plain Text
-Tokens per second
-The north-star metric should be:
-Verified software-engineering tasks resolved per unit of compute/cost.
-Conceptually:
-Plain Text
-Verified Tasks Resolved
-Agent Efficiency = ─────────────────────────
-Compute + Tokens + Time 38. Final Architecture Principle
-Plain Text
-Foundation Model
-│
-▼
-Post-Training
-│
-▼
-Tool-Using Agent
-│
-▼
-Real Repository
-│
-▼
-Execute
-│
-▼
-Observe
-│
-▼
-Debug
-│
-▼
-Verify
-│
-▼
-Learn
-│
-└───────────────┐
-│
-▼
-Better Agent
-The goal is not to teach a model how to write code.
-The goal is to teach a model how to behave like a software engineer. 39. Project Definition
-Iterexa is a model-agnostic, execution-grounded post-training framework for transforming foundation models into autonomous software-engineering agents capable of understanding repositories, planning changes, using development tools, modifying code, executing tests, debugging failures, and producing verified software patches.
-Its core philosophy is:
-Iterate. Execute. Verify. Improve.
-
- 
-
-## VS Code architecture rendering
-
- 
-The important change from the Word document is that the architecture is now **native Markdown + Mermaid**, rather than a static embedded diagram.
-
- 
-In VS Code, open:
-
- 
-
-```text
-architecture.md
- 
-and use:
-Plain Text
-Ctrl + Shift + V
- 
-for Markdown Preview.
-The repository can then keep the documentation alongside the implementation:
-Plain Text
-iterexa/
-├── README.md
-├── docs/
-│ ├── architecture.md
-│ ├── training.md
-│ ├── agent-runtime.md
-│ ├── sandbox.md
-│ ├── evaluation.md
-│ └── diagrams/
-├── agent/
-├── models/
-├── tools/
-├── sandbox/
-├── verifier/
-├── training/
-└── evaluation/
-This is actually better than the Word version for the project because the architecture diagrams can evolve through Git alongside the code
+For timeout tuning, strict audit validation, and detailed exit behavior, see [docs/mvp_validation.md](docs/mvp_validation.md).
+
+## Current Development Status
+
+The MVP runtime foundation is implemented and test-backed:
+
+- 145 tests pass locally.
+- One Docker integration test is skipped without a running Docker daemon.
+- Local and Docker sandbox providers exist.
+- Hidden and regression verification is task-configurable.
+- Audit and trajectory outputs are supported.
+- Model manifests include provenance validation.
+- CI workflows cover tests, dependency auditing, adversarial policy tests, Docker integration, and artifacts.
+
+Training and evaluation are not yet production-ready:
+
+- The Tool-Use SFT harness has been repaired and includes supervised-loss and LoRA-gradient diagnostics.
+- A tiny-overfit test has passed.
+- A GPT-2 124M LoRA smoke run completed, but the candidate did not pass benchmark promotion.
+- Repository SFT remains blocked until a Tool-Use SFT candidate passes capability, correctness, security, and efficiency gates.
+- Branch-protection settings, real Docker daemon verification, and external production infrastructure remain operational prerequisites.
+
+The full assessment is available in [docs/repository_completion_hardening_audit.md](docs/repository_completion_hardening_audit.md).
+
+## Product Roadmap
+
+### Phase 1 — Foundation
+
+Build and harden repository intake, task execution, tool policy, sandbox execution, verification, auditing, and a prompt-only baseline.
+
+**Status:** MVP foundation implemented; operational hardening continues.
+
+### Phase 2 — Intelligent Tool Use
+
+Strengthen structured tool calls, error recovery, argument correction, test interpretation, and deterministic evaluation.
+
+**Status:** Core components available; benchmark and tool-use data coverage continue to mature.
+
+### Phase 3 — Model Specialization
+
+Build reliable SFT datasets, LoRA/QLoRA training, model benchmarking, model manifests, and promotion gates.
+
+**Status:** Training foundations exist; real instruction-tuned model promotion has not passed.
+
+### Phase 4 — Advanced Repository Intelligence
+
+Support complete repository trajectories, multi-file reasoning, deeper debugging, repository-level SFT, and preference optimization.
+
+**Status:** Planned after Tool-Use SFT promotion evidence is established.
+
+### Phase 5 — Extensible AI Development Platform
+
+Support specialized languages, custom tools, organization-specific workflows, domain agents, managed deployment, and enterprise governance.
+
+**Status:** Long-term vision.
+
+The prioritized backlog is documented in [docs/next_implementation_backlog.md](docs/next_implementation_backlog.md).
+
+## Technology Stack
+
+| Area                 | Technology                                                           |
+| -------------------- | -------------------------------------------------------------------- |
+| Language             | Python 3.11+                                                         |
+| Testing              | pytest                                                               |
+| Model integration    | OpenAI-compatible provider interface                                 |
+| Training foundations | PyTorch, Hugging Face Transformers, PEFT/LoRA, Accelerate, datasets  |
+| Sandbox              | Docker, local repository tools                                       |
+| Auditing             | Versioned JSONL audit schema and trajectory JSON                     |
+| Packaging            | setuptools and pyproject.toml                                        |
+| CI/CD                | GitHub Actions, dependency audit, adversarial tests, artifact builds |
+
+Technology availability does not imply that all roadmap stages are production-complete.
+
+## Documentation
+
+- [MVP validation runbook](docs/mvp_validation.md)
+- [MVP quickstart](docs/mvp_quickstart.md)
+- [Repository completion and hardening audit](docs/repository_completion_hardening_audit.md)
+- [Prioritized implementation backlog](docs/next_implementation_backlog.md)
+- [Governance and release controls](docs/governance.md)
+- [Migration posture](docs/migrations.md)
+
+## Contributing
+
+The repository includes tests and governance guidance, but a formal contribution guide or contribution policy is not yet present. Proposed changes should preserve verifier-gated behavior, security policy, audit compatibility, and test coverage.
+
+There is currently no license file in the repository. License and redistribution terms should be clarified before external reuse or publication.
+
+<!-- Legacy design draft retained for historical reference. -->
