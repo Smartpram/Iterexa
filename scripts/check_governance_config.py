@@ -7,6 +7,7 @@ REQUIRED_CHECKS = (
     "Test (Python 3.12)",
     "Test (Python 3.13)",
     "Adversarial policy tests",
+    "Security architecture tests",
     "Dependency audit",
     "Docker sandbox integration",
 )

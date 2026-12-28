@@ -1,5 +1,6 @@
 import time
 
+from iterexa.security import scan_patch
 from iterexa.verifier.report import VerificationReport
 
 
@@ -31,6 +32,7 @@ def verify_in_repository(dispatcher, task: dict) -> VerificationReport:
     diff_observation = dispatcher.execute({"tool": "repo.diff", "arguments": {}}, task)
     unified_diff = str(diff_observation.get("diff", "")).strip()
     patch_valid = bool(unified_diff)
+    security = scan_patch(unified_diff)
 
     if not patch_valid:
         return VerificationReport(
@@ -71,11 +73,28 @@ def verify_in_repository(dispatcher, task: dict) -> VerificationReport:
         else "configured hidden/regression verification failed"
     )
 
+    if not security["passed"]:
+        return VerificationReport(
+            accepted=False,
+            hidden_tests_passed=hidden_passed,
+            regression_tests_passed=regression_passed,
+            patch_valid=True,
+            security_passed=False,
+            security_blocking_rule_ids=tuple(security["blocking_rule_ids"]),
+            security_findings=tuple(security["findings"]),
+            details="independent security gate rejected the patch",
+            acceptance_attempts_total=attempts_total,
+            acceptance_backoff_seconds_total=backoff_seconds_total,
+        )
+
     return VerificationReport(
         accepted=hidden_passed and regression_passed,
         hidden_tests_passed=hidden_passed,
         regression_tests_passed=regression_passed,
         patch_valid=True,
+        security_passed=security["passed"],
+        security_blocking_rule_ids=tuple(security["blocking_rule_ids"]),
+        security_findings=tuple(security["findings"]),
         details=details,
         acceptance_attempts_total=attempts_total,
         acceptance_backoff_seconds_total=backoff_seconds_total,
@@ -128,6 +147,7 @@ def verify_in_sandbox(sandbox, sandbox_id: str, task: dict) -> VerificationRepor
 
     snapshot = sandbox.snapshot(sandbox_id)
     patch_valid = bool(snapshot.get("unified_diff"))
+    security = scan_patch(str(snapshot.get("unified_diff", "")))
 
     hidden_passed = True
     for command in task.get("hidden_test_commands", []):
@@ -149,12 +169,23 @@ def verify_in_sandbox(sandbox, sandbox_id: str, task: dict) -> VerificationRepor
             regression_passed = False
             break
 
+    accepted = patch_valid and hidden_passed and regression_passed and security["passed"]
+    if not security["passed"]:
+        details = "independent security gate rejected the patch"
+    elif not patch_valid:
+        details = "configured hidden/regression or patch verification failed"
+    else:
+        details = "all configured verification and security checks passed"
+
     return VerificationReport(
-        accepted=patch_valid and hidden_passed and regression_passed,
+        accepted=accepted,
         hidden_tests_passed=hidden_passed,
         regression_tests_passed=regression_passed,
         patch_valid=patch_valid,
-        details="all configured verification commands passed" if patch_valid and hidden_passed and regression_passed else "configured hidden/regression or patch verification failed",
+        security_passed=security["passed"],
+        security_blocking_rule_ids=tuple(security["blocking_rule_ids"]),
+        security_findings=tuple(security["findings"]),
+        details=details,
         acceptance_attempts_total=attempts_total,
         acceptance_backoff_seconds_total=backoff_seconds_total,
     )

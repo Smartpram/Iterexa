@@ -10,6 +10,9 @@ class VerificationSummary:
     details: str
     acceptance_attempts_total: int = 0
     acceptance_backoff_seconds_total: int = 0
+    security_passed: bool = True
+    security_blocking_rule_ids: tuple[str, ...] = ()
+    security_findings: tuple[dict, ...] = ()
 
 
 @dataclass(frozen=True)

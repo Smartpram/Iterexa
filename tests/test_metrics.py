@@ -19,3 +19,7 @@ def test_build_run_metrics_counts_tool_calls_and_failures():
     assert metrics["tool_calls"] == 2
     assert metrics["failures"] == 1
     assert metrics["policy_violations"] == 1
+    assert metrics["approval_required"] == 0
+    assert metrics["approval_granted"] == 0
+    assert metrics["security_findings"] == 0
+    assert metrics["security_gate_rejections"] == 0

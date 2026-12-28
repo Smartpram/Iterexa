@@ -3,6 +3,7 @@ from time import monotonic
 
 from iterexa.agent.state import AgentState
 from iterexa.observability.schema import AUDIT_SCHEMA_VERSION, build_audit_schema_descriptor
+from iterexa.security import approval_matches
 from iterexa.tools.policy import PolicyViolation, validate_action
 
 
@@ -56,12 +57,16 @@ def run_loop(
             _emit({"type": "policy_violation", "task_id": state.task_id, "step": state.steps, "message": str(exc)})
             continue
 
-        if bool(action.get("requires_approval", False)):
+        require_approval = bool(action.get("requires_approval", False)) or action["tool"] in task.get("require_human_approval_actions", [])
+        if require_approval and not approval_matches(task, action):
             final_status = "paused_for_approval"
             state.recent_events.append({"action": action, "approval": "required"})
             result = {"status": "paused_for_approval", "state": state, "pending_action": action}
             _emit({"type": "approval_required", "task_id": state.task_id, "step": state.steps, "action": action})
             break
+        if require_approval:
+            state.recent_events.append({"action": action, "approval": "granted", "reviewer": task["human_approval"].get("reviewer")})
+            _emit({"type": "approval_granted", "task_id": state.task_id, "step": state.steps, "action": action, "reviewer": task["human_approval"].get("reviewer")})
 
         if action["tool"] == "task.finish":
             report = verify()
@@ -73,17 +78,23 @@ def run_loop(
                     "step": state.steps,
                     "accepted": bool(getattr(report, "accepted", False)),
                     "patch_valid": bool(getattr(report, "patch_valid", False)),
+                    "security_passed": bool(getattr(report, "security_passed", True)),
+                    "security_blocking_rule_ids": list(getattr(report, "security_blocking_rule_ids", ())),
                     "acceptance_attempts_total": int(getattr(report, "acceptance_attempts_total", 0)),
                     "acceptance_backoff_seconds_total": int(
                         getattr(report, "acceptance_backoff_seconds_total", 0)
                     ),
                 }
             )
-            if getattr(report, "accepted", False) and getattr(report, "patch_valid", False):
+            if (
+                getattr(report, "accepted", False)
+                and getattr(report, "patch_valid", False)
+                and getattr(report, "security_passed", True)
+            ):
                 final_status = "accepted"
                 result = {"status": "accepted", "state": state, "report": report}
                 break
-            state.failures.append("verification rejected finish action (accepted and patch_valid required)")
+            state.failures.append("verification rejected finish action (accepted, patch_valid, and security_passed required)")
             continue
 
         observation = sandbox_execute(action)

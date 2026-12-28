@@ -83,6 +83,11 @@ class IntakeService:
                 regression_tests_passed=verification["regression_tests_passed"],
                 patch_valid=verification["patch_valid"],
                 details=verification["details"],
+                acceptance_attempts_total=int(verification.get("acceptance_attempts_total", 0)),
+                acceptance_backoff_seconds_total=int(verification.get("acceptance_backoff_seconds_total", 0)),
+                security_passed=bool(verification.get("security_passed", True)),
+                security_blocking_rule_ids=tuple(verification.get("security_blocking_rule_ids", ())),
+                security_findings=tuple(verification.get("security_findings", ())),
             ),
             patch=PatchSummary(
                 unified_diff=patch["unified_diff"],

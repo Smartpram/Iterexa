@@ -108,3 +108,25 @@ jobs:
 
       - name: Run sandbox integration test
         run: python -m pytest tests/test_docker_integration.py
+
+  security-architecture:
+    name: Security architecture tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+
+      - name: Install project
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .[dev]
+
+      - name: Run security architecture suite
+        run: python -m pytest tests/test_security_architecture.py tests/test_adversarial.py tests/test_policy.py

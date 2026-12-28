@@ -12,6 +12,7 @@ Configure branch protection for the default branch:
   - `Test (Python 3.12)`
   - `Test (Python 3.13)`
   - `Adversarial policy tests`
+  - `Security architecture tests`
   - `Dependency audit`
   - `Docker sandbox integration`
 - Require branches to be up to date before merging.
@@ -29,6 +30,9 @@ A release tag is acceptable only when:
 4. Distribution artifacts build successfully.
 5. Model provenance is complete for any model run manifest.
 6. Audit and patch verification requirements pass.
+7. The independent security architecture suite passes.
+8. The patch security gate reports no blocking findings.
+9. Vulnerability remediation status is reviewed for the release scope.
 
 ## External settings limitation
 

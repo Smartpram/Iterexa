@@ -47,6 +47,14 @@ def write_run_manifest(
         "provenance": {
             "trajectory_path": result.trajectory_path,
             "accepted_terms_record": model.accepted_terms_record,
+            "model_revision": model.revision,
+            "tokenizer_revision": model.tokenizer_revision,
+            "checkpoint": model.checkpoint,
+        },
+        "security": {
+            "passed": result.verification.security_passed,
+            "blocking_rule_ids": list(result.verification.security_blocking_rule_ids),
+            "findings": list(result.verification.security_findings),
         },
     }
 

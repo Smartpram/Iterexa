@@ -131,6 +131,31 @@ Iterexa's intended differentiators are structural, not claims of superiority:
 - **Security is part of the lifecycle.** Tool policy, sandbox controls, model provenance, audit validation, and promotion security gates are built into the platform story.
 - **The architecture is model-agnostic.** Runtime tools, evaluation, and training contracts are intended to support more than one foundation model family.
 
+## Continuous Security Boundary
+
+Iterexa separates untrusted repository content, model proposals, deterministic authorization, isolated execution, independent verification, and human approval:
+
+```mermaid
+flowchart LR
+    Repo[Untrusted repository content] --> Model[Model provider]
+    Task[Task and configuration] --> Model
+    Model --> Proposal[Model action proposal]
+    Proposal --> Policy[Deterministic policy enforcement]
+    Policy -->|Authorized| Sandbox[Isolated sandbox or local provider]
+    Sandbox --> Verify[Independent verification]
+    Verify --> Security[Security gate]
+    Security --> Evidence[Audit and evidence]
+    Evidence --> Approval[Human approval]
+
+    Repo -. instructions treated as data .-> Model
+```
+
+Prompt-injection detection is not the sole security boundary. Repository content may influence model output, but authorization is enforced independently before tools execute. Enterprise security guidance recommends instruction/data separation, least privilege, action validation, monitoring, and regular adversarial testing.
+
+Secure patch acceptance is an MVP capability: functional verification remains necessary, and an independent deterministic security gate evaluates added patch lines. Sensitive actions require signed exact-action human approval. Continuous AI red-teaming remains a permanent CI and release regression discipline. A language-specific scanner and identity-provider-backed approval service remain future integrations.
+
+See [Continuous Security Requirements](docs/continuous_security_requirements.md) for the implementation-ready security specification.
+
 ## Architecture at a Glance
 
 ```mermaid
@@ -234,8 +259,7 @@ For timeout tuning, strict audit validation, and detailed exit behavior, see [do
 
 The MVP runtime foundation is implemented and test-backed:
 
-- 145 tests pass locally.
-- One Docker integration test is skipped without a running Docker daemon.
+- The local test suite passes; one Docker integration test is skipped without a running Docker daemon.
 - Local and Docker sandbox providers exist.
 - Hidden and regression verification is task-configurable.
 - Audit and trajectory outputs are supported.
@@ -244,9 +268,10 @@ The MVP runtime foundation is implemented and test-backed:
 
 Training and evaluation are not yet production-ready:
 
-- The Tool-Use SFT harness has been repaired and includes supervised-loss and LoRA-gradient diagnostics.
-- A tiny-overfit test has passed.
-- A GPT-2 124M LoRA smoke run completed, but the candidate did not pass benchmark promotion.
+- The Tool-Use SFT harness includes supervised-loss and LoRA-gradient diagnostics and completed a 20-step GPT-2 124M smoke run.
+- Training diagnostics report initial/final loss of 2.7624/2.5656, with 87 supervised tokens and 96 LoRA gradient-updated tensors.
+- The tiny-overfit gate passed, improving loss from 3.2632 to 0.0113.
+- The base and GPT-2 LoRA candidate both score 0/5 on the frozen benchmark, so capability, correctness, and security promotion gates remain blocked.
 - Repository SFT remains blocked until a Tool-Use SFT candidate passes capability, correctness, security, and efficiency gates.
 - Branch-protection settings, real Docker daemon verification, and external production infrastructure remain operational prerequisites.
 
@@ -305,15 +330,16 @@ Technology availability does not imply that all roadmap stages are production-co
 
 - [MVP validation runbook](docs/mvp_validation.md)
 - [MVP quickstart](docs/mvp_quickstart.md)
+- [Tool-use smoke experiment](experiments/tool-smoke-v1/README.md)
+- [Continuous security requirements](docs/continuous_security_requirements.md)
 - [Repository completion and hardening audit](docs/repository_completion_hardening_audit.md)
 - [Prioritized implementation backlog](docs/next_implementation_backlog.md)
 - [Governance and release controls](docs/governance.md)
 - [Migration posture](docs/migrations.md)
+- [Vulnerability disclosure policy](SECURITY.md)
 
 ## Contributing
 
 The repository includes tests and governance guidance, but a formal contribution guide or contribution policy is not yet present. Proposed changes should preserve verifier-gated behavior, security policy, audit compatibility, and test coverage.
 
 There is currently no license file in the repository. License and redistribution terms should be clarified before external reuse or publication.
-
-<!-- Legacy design draft retained for historical reference. -->
