@@ -152,7 +152,7 @@ flowchart LR
 
 Prompt-injection detection is not the sole security boundary. Repository content may influence model output, but authorization is enforced independently before tools execute. Enterprise security guidance recommends instruction/data separation, least privilege, action validation, monitoring, and regular adversarial testing.
 
-Secure patch acceptance is an MVP capability: functional verification remains necessary, and an independent deterministic security gate evaluates added patch lines. Sensitive actions require signed exact-action human approval. Continuous AI red-teaming remains a permanent CI and release regression discipline. A language-specific scanner and identity-provider-backed approval service remain future integrations.
+Secure patch acceptance is an MVP capability: functional verification remains necessary, and an independent deterministic security gate evaluates added patch lines and patch scope. Sensitive actions require signed exact-action human approval. A model-independent emergency stop can block subsequent actions, and hash-linked audit records can detect broken links but require independent anchoring to detect malicious rewrites or truncation. Continuous AI red-teaming remains a permanent CI and release regression discipline. A maintained comprehensive scanner and identity-provider-backed approval service remain future integrations.
 
 See [Continuous Security Requirements](docs/continuous_security_requirements.md) for the implementation-ready security specification.
 

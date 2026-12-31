@@ -161,6 +161,32 @@ def test_loop_emits_verification_telemetry_fields():
     assert verification_events[0]["acceptance_backoff_seconds_total"] == 9
 
 
+def test_loop_emits_an_audit_event_for_each_security_finding():
+    task = {"task_id": "task-security-findings", "issue_text": "Fix parser", "max_steps": 1}
+    events = []
+
+    result = run_loop(
+        task,
+        model_generate=lambda _: {"tool": "task.finish", "arguments": {}},
+        sandbox_execute=lambda action: {"status": "ok"},
+        verify=lambda: VerificationReport(
+            accepted=False,
+            patch_valid=True,
+            security_passed=False,
+            security_blocking_rule_ids=("SEC-PATCH-002",),
+            security_findings=({"rule_id": "SEC-PATCH-002", "severity": "high", "message": "credential detected"},),
+        ),
+        emit_event=events.append,
+    )
+
+    finding_events = [event for event in events if event["type"] == "security_finding"]
+    assert result["status"] == "budget_exhausted"
+    assert len(finding_events) == 1
+    assert finding_events[0]["rule_id"] == "SEC-PATCH-002"
+    assert finding_events[0]["task_id"] == task["task_id"]
+    assert finding_events[0]["audit_schema_version"] == 1
+
+
 def test_loop_emits_audit_schema_descriptor_event_first():
     task = {"task_id": "task-9", "issue_text": "Fix parser", "max_steps": 1}
     events = []

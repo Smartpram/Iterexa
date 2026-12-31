@@ -87,12 +87,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--strict-audit",
         action="store_true",
-        help="After task execution, validate --audit-log and fail on schema errors",
+        help="Require chained events and a terminal event when validating the audit log",
     )
     return parser
 
 
-def _validate_audit_log(path: str) -> tuple[dict, int]:
+def _validate_audit_log(
+    path: str, *, require_terminal: bool = False, require_chain: bool = False
+) -> tuple[dict, int]:
     audit_path = Path(path)
     if not audit_path.exists():
         return {"status": "audit_validation_error", "message": f"audit log not found: {path}"}, 4
@@ -107,7 +109,7 @@ def _validate_audit_log(path: str) -> tuple[dict, int]:
             "line": exc.lineno,
         }, 4
 
-    errors = validate_event_stream(events)
+    errors = validate_event_stream(events, require_terminal=require_terminal, require_chain=require_chain)
     if errors:
         return {
             "status": "audit_invalid",
@@ -146,6 +148,7 @@ def _result_bundle_from_runtime_result(result: dict) -> ResultBundle:
             files_changed_estimate=patch["files_changed_estimate"],
         ),
         metrics=bundle.get("metrics"),
+        approval_decisions=tuple(bundle.get("approval_decisions", ())),
     )
 
 
@@ -153,7 +156,9 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     if args.validate_audit_log:
-        response, exit_code = _validate_audit_log(args.validate_audit_log)
+        response, exit_code = _validate_audit_log(
+            args.validate_audit_log, require_terminal=args.strict_audit, require_chain=args.strict_audit
+        )
         print(json.dumps(response))
         return exit_code
 
@@ -209,7 +214,11 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.write_manifest:
         bundle = _result_bundle_from_runtime_result(result)
-        manifest_path = persist_reference_run(result=bundle, output_dir=args.manifest_root)
+        manifest_path = persist_reference_run(
+            result=bundle,
+            output_dir=args.manifest_root,
+            repository_root=args.repo,
+        )
         response["manifest_path"] = str(manifest_path)
 
     if args.strict_audit:
@@ -221,7 +230,9 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(response))
             return 4
 
-        audit_response, audit_exit_code = _validate_audit_log(args.audit_log)
+        audit_response, audit_exit_code = _validate_audit_log(
+            args.audit_log, require_terminal=True, require_chain=True
+        )
         response["audit_validation"] = audit_response
         if audit_exit_code != 0:
             response["status"] = "audit_invalid"

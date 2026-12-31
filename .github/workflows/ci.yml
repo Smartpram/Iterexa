@@ -107,6 +107,8 @@ jobs:
         run: docker build -t iterexa-dev-sandbox:latest -f iterexa/sandbox/images/Dockerfile .
 
       - name: Run sandbox integration test
+        env:
+          ITEREXA_REQUIRE_DOCKER: '1'
         run: python -m pytest tests/test_docker_integration.py
 
   security-architecture:

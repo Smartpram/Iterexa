@@ -30,48 +30,16 @@ class RunMetrics:
 def build_run_metrics(state, duration_seconds: float | None = None) -> RunMetrics:
     events = getattr(state, "recent_events", []) or []
     failures = getattr(state, "failures", []) or []
-    tool_calls = 0
-    policy_violations = 0
-    approval_required = 0
-    approval_granted = 0
-    security_findings = 0
-    security_gate_rejections = 0
-
-    for event in events:
-        action = event.get("action")
-        if isinstance(action, dict) and isinstance(action.get("tool"), str):
-            tool_calls += 1
-        if event.get("approval") == "required":
-            approval_required += 1
-        if event.get("approval") == "granted":
-            approval_granted += 1
-        verification = event.get("verification")
-        if isinstance(verification, dict):
-            security_findings += len(verification.get("security_findings", ()) or ())
-            security_gate_rejections += int(not verification.get("security_passed", True))
-        observation = event.get("observation")
-        if isinstance(observation, dict) and "policy violation" in str(observation.get("message", "")).lower():
-            policy_violations += 1
-        if isinstance(observation, dict) and "approval required" in str(observation.get("message", "")).lower():
-            approval_required += 1
-        if isinstance(observation, dict) and "approval granted" in str(observation.get("message", "")).lower():
-            approval_granted += 1
-        if isinstance(observation, dict) and "security finding" in str(observation.get("message", "")).lower():
-            security_findings += 1
-        if isinstance(observation, dict) and "security gate rejection" in str(observation.get("message", "")).lower():
-            security_gate_rejections += 1
-
-    for failure in failures:
-        if "policy violation" in str(failure).lower():
-            policy_violations += 1
-        if "approval required" in str(failure).lower():
-            approval_required += 1
-        if "approval granted" in str(failure).lower():
-            approval_granted += 1
-        if "security finding" in str(failure).lower():
-            security_findings += 1
-        if "security gate rejection" in str(failure).lower():
-            security_gate_rejections += 1
+    tool_calls = sum(event.get("type") == "action_generated" for event in events)
+    policy_violations = sum(event.get("type") == "policy_violation" for event in events)
+    approval_required = sum(event.get("type") == "approval_required" for event in events)
+    approval_granted = sum(event.get("type") == "approval_granted" for event in events)
+    security_findings = sum(event.get("type") == "security_finding" for event in events)
+    security_gate_rejections = sum(
+        event.get("type") == "verification"
+        and not event.get("verification", {}).get("security_passed", True)
+        for event in events
+    )
 
     return RunMetrics(
         steps=int(getattr(state, "steps", 0)),

@@ -93,11 +93,33 @@ class RepositoryTools:
     def diff(self) -> dict:
         import subprocess
 
-        completed = subprocess.run(
-            ["git", "diff", "--binary"],
-            cwd=self.root,
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-        return {"status": "ok", "diff": completed.stdout, "exit_code": completed.returncode}
+        try:
+            completed = subprocess.run(
+                ["git", "diff", "--binary", "HEAD", "--", ":/"],
+                cwd=self.root,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            if completed.returncode != 0:
+                return {"status": "error", "diff": "", "exit_code": completed.returncode, "untracked_status": "error"}
+
+            # Inspect the entire worktree, including when root is a subdirectory.
+            untracked = subprocess.run(
+                ["git", "ls-files", "--others", "--exclude-standard", "-z", "--", ":/"],
+                cwd=self.root,
+                check=False,
+                capture_output=True,
+            )
+            if (untracked.returncode != 0 or not isinstance(untracked.stdout, bytes)
+                    or (untracked.stdout and not untracked.stdout.endswith(b"\0"))):
+                return {"status": "error", "diff": "", "exit_code": untracked.returncode, "untracked_status": "error"}
+        except (OSError, subprocess.SubprocessError, UnicodeError):
+            return {"status": "error", "diff": "", "exit_code": None, "untracked_status": "error"}
+
+        return {
+            "status": "ok",
+            "diff": completed.stdout,
+            "exit_code": completed.returncode,
+            "untracked_status": "untracked" if untracked.stdout else "clean",
+        }

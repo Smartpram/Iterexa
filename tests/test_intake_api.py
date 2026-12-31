@@ -17,7 +17,7 @@ class FakeSandbox:
         return {"status": "ok"}
 
     def snapshot(self, sandbox_id: str) -> dict:
-        return {"unified_diff": "diff --git a/src/a.py b/src/a.py\n"}
+        return {"status": "ok", "exit_code": 0, "untracked_status": "clean", "unified_diff": "diff --git a/src/a.py b/src/a.py\n"}
 
     def destroy(self, sandbox_id: str) -> None:
         self.destroyed.append(sandbox_id)

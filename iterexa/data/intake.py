@@ -1,4 +1,5 @@
 from iterexa.data.schemas import Task
+import re
 from urllib.parse import urlparse
 
 
@@ -20,12 +21,17 @@ def validate_task_payload(payload: dict) -> Task:
     """Validate intake payload and normalize into a Task schema."""
     if not isinstance(payload, dict):
         raise ValueError("task payload must be an object")
+    if "human_approval_secret" in payload:
+        raise ValueError("approval secrets must be configured by the trusted runtime, not supplied in task payloads")
 
     missing = [field for field in REQUIRED_FIELDS if not payload.get(field)]
     if missing:
         raise ValueError(f"missing required task fields: {', '.join(missing)}")
 
     task = Task(**payload)
+
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", task.task_id):
+        raise ValueError("task_id must be a safe identifier for persisted task evidence")
 
     parsed = urlparse(task.repository_url)
     if parsed.scheme != "https" or parsed.hostname != "github.com":

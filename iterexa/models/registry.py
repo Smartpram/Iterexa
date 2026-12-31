@@ -13,6 +13,13 @@ class ModelManifest:
     tokenizer_revision: str
     license_source: str
     accepted_terms_record: str
+    adapter_revision: str | None = None
+    dataset_name: str | None = None
+    dataset_revision: str | None = None
+    runtime_image_digest: str | None = None
+    tool_revision: str | None = None
+    dependency_lock_sha256: str | None = None
+    benchmark_version: str | None = None
 
 
 def build_reference_model(
@@ -23,7 +30,17 @@ def build_reference_model(
     tokenizer_revision: str | None = None,
     license_source: str | None = None,
     accepted_terms_record: str | None = None,
+    adapter_revision: str | None = None,
+    dataset_name: str | None = None,
+    dataset_revision: str | None = None,
+    runtime_image_digest: str | None = None,
+    tool_revision: str | None = None,
+    dependency_lock_sha256: str | None = None,
+    benchmark_version: str | None = None,
+    repository_root: str | None = None,
 ) -> ModelManifest:
+    # repository_root belongs to the task, not necessarily the running tool.
+    # Keep it for API compatibility; provenance must be supplied explicitly.
     manifest = ModelManifest(
         family=family or os.getenv("ITEREXA_MODEL_FAMILY", ""),
         checkpoint=checkpoint or os.getenv("ITEREXA_MODEL_CHECKPOINT", ""),
@@ -31,6 +48,16 @@ def build_reference_model(
         tokenizer_revision=tokenizer_revision or os.getenv("ITEREXA_TOKENIZER_REVISION", ""),
         license_source=license_source or os.getenv("ITEREXA_MODEL_LICENSE_SOURCE", ""),
         accepted_terms_record=accepted_terms_record or os.getenv("ITEREXA_ACCEPTED_TERMS_RECORD", ""),
+        adapter_revision=adapter_revision or os.getenv("ITEREXA_ADAPTER_REVISION"),
+        dataset_name=dataset_name or os.getenv("ITEREXA_DATASET_NAME"),
+        dataset_revision=dataset_revision or os.getenv("ITEREXA_DATASET_REVISION"),
+        runtime_image_digest=runtime_image_digest or os.getenv("ITEREXA_RUNTIME_IMAGE_DIGEST"),
+        tool_revision=tool_revision or os.getenv("ITEREXA_TOOL_REVISION"),
+        dependency_lock_sha256=(
+            dependency_lock_sha256
+            or os.getenv("ITEREXA_DEPENDENCY_LOCK_SHA256")
+        ),
+        benchmark_version=benchmark_version or os.getenv("ITEREXA_BENCHMARK_VERSION"),
     )
 
     required_fields = {

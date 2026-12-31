@@ -20,7 +20,6 @@ class Task:
     network_policy: str = "deny"
     require_human_approval_actions: list[str] = field(default_factory=list)
     human_approval: dict = field(default_factory=dict)
-    human_approval_secret: str = ""
 
     def as_dict(self) -> dict:
         return asdict(self)

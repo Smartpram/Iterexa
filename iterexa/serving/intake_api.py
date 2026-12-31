@@ -4,6 +4,7 @@ from iterexa.agent.runtime import run_task, run_task_in_sandbox
 from iterexa.sandbox.provider import SandboxProvider
 from iterexa.serving.contracts import TaskRequestEnvelope, TaskResponseEnvelope
 from iterexa.verifier.report import VerificationReport
+from iterexa.security_containment import EmergencyStop
 
 
 def post_task(
@@ -16,6 +17,7 @@ def post_task(
     mode: str = "local",
     sandbox_factory: Callable[[], SandboxProvider] | None = None,
     emit_event: Callable[[dict], None] | None = None,
+    emergency_stop: EmergencyStop | None = None,
 ) -> dict:
     """Handle one intake request and return a normalized task result payload."""
     envelope = TaskRequestEnvelope.from_dict(request)
@@ -30,6 +32,7 @@ def post_task(
             sandbox=sandbox_factory(),
             trajectory_root=trajectory_root,
             emit_event=emit_event,
+            emergency_stop=emergency_stop,
         )
     elif mode == "local":
         result = run_task(
@@ -39,6 +42,7 @@ def post_task(
             repository_root=repository_root,
             trajectory_root=trajectory_root,
             emit_event=emit_event,
+            emergency_stop=emergency_stop,
         )
     else:
         raise ValueError("mode must be 'local' or 'sandbox'")

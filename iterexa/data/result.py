@@ -30,6 +30,7 @@ class ResultBundle:
     patch: PatchSummary
     metrics: dict | None = None
     gates: dict | None = None
+    approval_decisions: tuple[dict, ...] = ()
 
     def as_dict(self) -> dict:
         return asdict(self)

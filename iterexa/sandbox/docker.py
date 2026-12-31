@@ -36,7 +36,16 @@ class DockerSandbox(SandboxProvider):
     def create(self, task: dict) -> str:
         sandbox_id = f"iterexa-{uuid.uuid4().hex[:12]}"
         subprocess.run(
-            ["docker", "run", "-d", "--name", sandbox_id, "--network", "none", self.image, "sleep", "infinity"],
+            [
+                "docker", "run", "-d", "--name", sandbox_id,
+                "--network", "none",
+                "--cpus=1",
+                "--memory=1g",
+                "--pids-limit=128",
+                "--cap-drop=ALL",
+                "--security-opt=no-new-privileges",
+                self.image, "sleep", "infinity",
+            ],
             check=True,
             capture_output=True,
             text=True,
@@ -73,14 +82,34 @@ class DockerSandbox(SandboxProvider):
             return {"status": "error", "message": "command timed out"}
 
     def snapshot(self, sandbox_id: str) -> dict:
-        completed = subprocess.run(
-            ["docker", "exec", sandbox_id, "git", "diff", "--binary"],
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-        return {"unified_diff": completed.stdout, "exit_code": completed.returncode}
+        try:
+            completed = subprocess.run(
+                ["docker", "exec", sandbox_id, "git", "diff", "--binary", "HEAD", "--", ":/"],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            if completed.returncode != 0:
+                return {"status": "error", "unified_diff": "", "exit_code": completed.returncode, "untracked_status": "error"}
+
+            untracked = subprocess.run(
+                ["docker", "exec", sandbox_id, "git", "ls-files", "--others", "--exclude-standard", "-z", "--", ":/"],
+                check=False,
+                capture_output=True,
+            )
+            if (untracked.returncode != 0 or not isinstance(untracked.stdout, bytes)
+                    or (untracked.stdout and not untracked.stdout.endswith(b"\0"))):
+                return {"status": "error", "unified_diff": "", "exit_code": untracked.returncode, "untracked_status": "error"}
+        except (OSError, subprocess.SubprocessError, UnicodeError):
+            return {"status": "error", "unified_diff": "", "exit_code": None, "untracked_status": "error"}
+
+        return {
+            "status": "ok",
+            "unified_diff": completed.stdout,
+            "exit_code": completed.returncode,
+            "untracked_status": "untracked" if untracked.stdout else "clean",
+        }
 
     def destroy(self, sandbox_id: str) -> None:
-        subprocess.run(["docker", "rm", "-f", sandbox_id], check=False, capture_output=True)
+        subprocess.run(["docker", "rm", "-f", sandbox_id], check=True, capture_output=True)
         self._containers.pop(sandbox_id, None)

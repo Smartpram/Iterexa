@@ -22,6 +22,10 @@ The MVP security scope includes the agent runtime, structured tool policy, repos
 5. Publish a remediation and affected-version guidance after the fix is available.
 6. Credit the reporter unless they request anonymity.
 
+## Repository triage record
+
+Use `iterexa.security_triage.SecurityTriageLedger` to maintain a private, file-backed finding record. Each record must include a safe finding ID, rule ID, severity, title, regression-test reference, and remediation reference as the finding moves through `open`, `triaged`, `remediated`, and `disclosed` states. Do not store credentials, private keys, raw patches, or sensitive reporter data in the ledger. External identity verification, disclosure coordination, and publication remain maintainer operations.
+
 ## Release handling
 
 Security fixes should not be accepted solely because functional tests pass. A patch must pass the independent security gate, required CI checks, adversarial tests, dependency audit, and applicable sandbox integration before merge or release.

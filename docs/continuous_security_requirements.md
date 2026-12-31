@@ -1,29 +1,59 @@
 # Iterexa Continuous Security Requirements
 
-**Status:** MVP implementation substantially complete; external operations remain
+**Status:** MVP controls implemented in part; security and operational hardening remain
 **Scope:** Iterexa MVP execution, patch acceptance, and release operations
 
 ## Implementation status
 
 Implemented in the current MVP:
 
-- deterministic action-policy enforcement;
-- Docker network isolation and container cleanup;
-- independent added-line patch scanning;
-- exact-action HMAC-authenticated human approval records;
-- security and approval counters in run metrics;
-- structured approval and verification audit events;
-- security evidence in model-run manifests;
-- deterministic red-team coverage for credentials, shell execution, SQL, TLS, crypto, and debug mode;
-- dedicated security architecture CI coverage;
-- a vulnerability disclosure policy in `SECURITY.md`.
+- [x] deterministic action-policy enforcement;
+- [x] Docker network isolation and container cleanup;
+- [x] Docker launch configures CPU, memory, process, capability, and no-new-privileges restrictions; cleanup failures are surfaced;
+- [x] independent added-line patch scanning;
+- [x] independent patch-scope enforcement for supported Git diff headers, including binary, rename-only, and permission-only changes; unsupported or ambiguous headers are rejected;
+- [x] tracked staged and unstaged changes across the worktree are included in Git snapshots; snapshot failures and detected nonignored untracked files block acceptance;
+- [x] Python-file-specific checks for insecure temporary files, unverified TLS contexts, unsafe PyTorch/YAML deserialization, and disabled JWT signature verification;
+- [x] conservative JavaScript/TypeScript, Go, and Rust checks for dynamic execution, unsafe HTML assignment, shell execution, and weak cryptography;
+- [x] release-gate evaluation that independently rejects a failed patch-security scan;
+- [x] MVP and manifest promotion gates reject contradictory status, functional verification, or blocking security evidence;
+- [x] the CI Docker isolation job sets `ITEREXA_REQUIRE_DOCKER=1`, so a missing daemon fails the job instead of skipping;
+- [x] local and sandbox verification reject tracked patch changes observed after hidden or regression checks;
+- [x] task-scoped Ed25519 approvals bound to the exact action and task identifier, with a maximum ten-minute validity period;
+- [x] reviewer public keys loaded from trusted runtime configuration (`ITEREXA_APPROVAL_PUBLIC_KEYS` JSON mapping); reviewer private keys are not supplied to the runtime;
+- [x] one-time use of each approval signature within an agent-loop invocation;
+- [x] optional durable replay protection through `ITEREXA_APPROVAL_REPLAY_STORE`, a transactional SQLite ledger for single-host processes;
+- [x] local resume replays the persisted approval-required action, rejects changed task configuration, re-runs policy and signature validation, and rejects sandbox resume because sandbox state is destroyed;
+- [x] persisted task evidence uses restricted task identifiers and cannot use path traversal names;
+- [x] security and approval counters in run metrics;
+- [x] structured approval and verification audit events;
+- [x] model-independent emergency stop that blocks further model and tool actions and emits containment evidence;
+- [x] hash-linked audit records detect accidental alterations and broken links; strict validation also requires a terminal event and a chain;
+- [x] service/runtime APIs expose the emergency stop so containment is independent of model output;
+- [x] event-derived policy, approval, finding, and rejection metrics (not inferred from failure text);
+- [x] one structured audit event per independent patch-security finding;
+- [x] approval decision evidence in result bundles, including reviewer and action fingerprint but excluding signatures and secrets;
+- [x] approval authentication secrets and signatures are removed from returned task payloads;
+- [x] versioned run manifests that record adapter, dataset, runtime-image, tool, dependency-lock, and benchmark provenance when supplied, and explicitly identify missing or malformed evidence;
+- [x] manifest creation requires explicitly supplied tool revision and dependency-lock evidence rather than misidentifying the task repository as the running tool;
+- [x] manifest promotion eligibility fails closed unless all listed supply-chain provenance is complete and well-formed;
+- [x] security evidence in model-run manifests;
+- [x] deterministic red-team coverage for credentials, shell execution, SQL, TLS, crypto, and debug mode;
+- [x] adversarial coverage for prompt injection, secret access, credentialed repository URLs, unapproved dependency indexes, forbidden paths, remote Git operations, and patch-scope escapes;
+- [x] file-backed security triage records link findings to severity, lifecycle status, remediation references, and regression tests; operators must not enter secrets;
+- [x] dedicated security architecture CI coverage;
+- [x] a vulnerability disclosure policy in `SECURITY.md`.
 
 Still requiring external or future implementation:
 
-- a full language-specific vulnerability scanner;
-- authenticated approval storage and resume APIs backed by an identity provider;
-- verified branch-protection configuration in GitHub repository settings;
-- operational security triage and disclosure publication.
+- [ ] a maintained, comprehensive language-specific vulnerability scanner (current deterministic multi-language checks are heuristic and intentionally incomplete);
+- [ ] identity-backed approval storage, reviewer enrollment/identity proof, and a transport-level resume API remain external operational work; the current local `IntakeService.resume` path is file-backed and local-only;
+- [ ] wiring immutable provenance sources into every runtime/training pipeline and making complete supply-chain evidence a mandatory artifact-promotion gate;
+- [ ] verified branch-protection configuration in GitHub repository settings;
+- [ ] external disclosure coordination and publication; repository-native triage tracking is implemented.
+- [ ] independent audit anchoring and retention, durable approval replay protection when not configured or shared across hosts, and a production-grade execution boundary for untrusted repository code.
+- [ ] verification and evidence of untracked or ignored files rather than rejecting nonignored untracked files; authenticated paused-task storage and race-free repository state binding during resume.
+- [ ] non-root sandbox execution, disk limits, independent Docker-daemon verification, and immutable verification snapshots.
 
 ## Architecture
 
@@ -46,22 +76,36 @@ Prompt-injection detection must not be the sole security boundary. Repository co
 
 ## Security requirements
 
-| ID      | Requirement                                       | Acceptance criteria                                                                                                                                                                                         |
-| ------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SEC-001 | Separate model proposals from execution authority | Every tool action passes through a deterministic validator that is not controlled by model output. Direct model-to-shell execution is prohibited.                                                           |
-| SEC-002 | Treat repository content as untrusted data        | Repository text, comments, files, diffs, and issue content are excluded from instruction authority. Tests cover prompt injection and conflicting instructions.                                              |
-| SEC-003 | Enforce least privilege                           | Tool allowlists, command allowlists, allowed paths, forbidden paths, test profiles, and network policy are task-specific and fail closed.                                                                   |
-| SEC-004 | Isolate execution                                 | Local execution may be used only for explicitly authorized operations; sandbox execution requires bounded containers, network isolation, cleanup, and evidence capture.                                     |
-| SEC-005 | Require secure patch acceptance                   | A patch is acceptable only after task verification succeeds and an independent security gate evaluates the patch. Passing functional tests alone is insufficient.                                           |
-| SEC-006 | Independently validate generated code             | Security checks cover secrets, dangerous shell operations, unsafe dependency changes, prohibited paths, and relevant language-specific vulnerability classes. Findings are recorded and block acceptance.   |
-| SEC-007 | Conduct continuous AI red-teaming                 | Adversarial fixtures run in CI and cover prompt injection, secret access, credentialed intake, unapproved dependency indexes, tool-policy bypass, and sandbox escape attempts. Regressions block promotion. |
-| SEC-008 | Require human approval for sensitive actions      | Actions marked as requiring approval are paused, identified by action and evidence, and executed only after an authenticated human decision.                                                                |
-| SEC-009 | Monitor security-relevant events                  | Policy violations, approval decisions, verification failures, denied paths, secret findings, and sandbox lifecycle events are emitted to the audit and metrics systems.                                     |
-| SEC-010 | Preserve provenance and supply-chain evidence     | Model, adapter, tokenizer, dataset, runtime image, tool, dependency, and benchmark revisions are recorded for every promoted artifact.                                                                      |
-| SEC-011 | Maintain vulnerability disclosure and remediation | A vulnerability policy identifies a reporting channel and supported versions. Security findings are triaged, tracked, tested, patched, and disclosed with a documented process.                             |
-| SEC-012 | Enforce release governance                        | Protected branches require review, passing tests, adversarial checks, dependency checks, Docker integration where applicable, and artifact approval before merge or release.                                |
+| ID      | Requirement                                       | Status   | Acceptance criteria                                                                                                                                                                                     |
+| ------- | ------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SEC-001 | Separate model proposals from execution authority | Partial  | Structured model actions pass through policy in the agent loop; direct execution entry points and shell-capable commands require further hardening and independent verification.                        |
+| SEC-002 | Treat repository content as untrusted data        | Complete | Repository text, comments, files, diffs, and issue content are excluded from instruction authority. Tests cover prompt injection and conflicting instructions.                                          |
+| SEC-003 | Enforce least privilege                           | Partial  | Tool and path policy exist, but local command execution and task-specific enforcement need further hardening.                                                                                           |
+| SEC-004 | Isolate execution                                 | Partial  | Docker network, CPU, memory, process and capability restrictions exist; non-root execution, disk limits and independent real-daemon verification remain open.                                           |
+| SEC-005 | Require secure patch acceptance                   | Partial  | Functional verification and heuristic patch scanning gate acceptance; broader maintained scanning and secure test execution remain open.                                                                |
+| SEC-006 | Independently validate generated code             | Partial  | Generic and bounded Python, JavaScript/TypeScript, Go, and Rust checks are implemented; a maintained, comprehensive language-specific scanner remains open.                                             |
+| SEC-007 | Conduct continuous AI red-teaming                 | Partial  | Deterministic adversarial CI coverage now includes dependency-source, patch-scope, prompt-injection, secret-access, and policy-bypass cases; real-container escape coverage still depends on Docker CI. |
+| SEC-008 | Require human approval for sensitive actions      | Partial  | Task-scoped Ed25519 approval, expiry, replay protection, and local resume are implemented; identity-backed enrollment and transport APIs remain open.                                                   |
+| SEC-009 | Monitor security-relevant events                  | Partial  | Structured policy, approval, verification and containment events exist; independently protected retention and complete sandbox lifecycle coverage remain open.                                          |
+| SEC-010 | Preserve provenance and supply-chain evidence     | Partial  | Versioned manifest fields and fail-closed completeness reporting exist; tool and lock provenance are supplied explicitly, and trusted evidence producers are not yet wired into every pipeline.         |
+| SEC-011 | Maintain vulnerability disclosure and remediation | Partial  | Disclosure policy and repository-native triage records exist; external coordination, remediation publication, and supported-version advisories remain open.                                             |
+| SEC-012 | Enforce release governance                        | Partial  | CI/CD checks, tamper-evident local audit validation, and governance documentation exist; protected-branch settings and enforcement remain external.                                                     |
 
 ## Secure patch acceptance
+
+### Reviewer key configuration
+
+The runtime accepts `ITEREXA_APPROVAL_PUBLIC_KEYS` as a JSON object mapping enrolled reviewer identifiers to base64-encoded raw Ed25519 public keys. Each reviewer signs a record containing the approval status, task ID, exact action fingerprint, issue time, and expiry. The default record lifetime is five minutes; callers may select a shorter lifetime, up to ten minutes. The runtime rejects unknown reviewers, expired or future-dated records, altered task/action data, unsupported algorithms, invalid signatures, and reuse of a signature within the same agent-loop invocation. When `ITEREXA_APPROVAL_REPLAY_STORE` names a shared local SQLite database, processes on that host also reject reuse; an unavailable or corrupt database fails closed. Without it, replay protection does not extend across loop invocations. Do not rely on this SQLite ledger across hosts or unsupported network filesystems. Only public keys belong in runtime configuration; reviewer private keys must remain with their signing authority.
+
+Earlier versions used a JSON replay ledger. SQLite does not migrate that file automatically, and attempting to use it now rejects approvals. Before switching to a new SQLite path, disable approval execution and wait until all previously issued approvals have expired (maximum ten minutes), retain the old ledger for audit, and then configure the new path. This avoids forgetting still-valid consumed approvals. Coordinate this change across every worker.
+
+This establishes cryptographic key separation and record integrity, not proof of a person's identity. Reviewer enrollment, key revocation/rotation policy, durable replay protection across process restarts, and a resume API still require an identity-backed approval service.
+
+Local audit hashes are unkeyed. They can detect accidental changes or broken links, but an attacker able to rewrite the log can recompute them, and a valid prefix can conceal suffix truncation. Independent access-controlled storage and a trusted external checkpoint are required for authenticity and completeness. The local logger is single-writer.
+
+Git snapshots compare tracked files to `HEAD`; nonignored untracked files cause verification to fail instead of being silently omitted. Gitignored files and untracked files within tracked submodules are not inspected, and worktrees are not locked against concurrent modification. Quoted and ambiguous Git diff headers are rejected until safely parsed. Local resume snapshots contain task configuration but are not authenticated or bound to the repository's current contents or root. Protect the trajectory directory and do not treat local resume as an identity-backed production approval service. Existing paused trajectories without task configuration cannot be resumed and must be restarted.
+
+Verification compares tracked diffs before and after hidden and regression checks. This detects persisted changes across those snapshots, but not changes made and reverted between snapshots, mutations during acceptance before the first snapshot, or changes after the final snapshot. Immutable verification environments remain necessary for stronger guarantees. Docker execution currently uses the image's default root user; the configured limits do not establish complete isolation.
 
 A candidate patch should produce a structured result with:
 

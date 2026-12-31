@@ -29,6 +29,32 @@ def test_intake_rejects_missing_required_field():
         )
 
 
+@pytest.mark.parametrize("task_id", ["../escape", "nested/task", "-starts-with-dash", "x" * 129])
+def test_intake_rejects_unsafe_task_id(task_id):
+    with pytest.raises(ValueError, match="safe identifier"):
+        validate_task_payload(
+            {
+                "task_id": task_id,
+                "issue_text": "Fix parser",
+                "repository_url": "https://github.com/example/project.git",
+                "base_commit": "abc123",
+            }
+        )
+
+
+def test_intake_rejects_client_supplied_approval_secret():
+    with pytest.raises(ValueError, match="trusted runtime"):
+        validate_task_payload(
+            {
+                "task_id": "approval-secret-injection",
+                "issue_text": "Fix parser",
+                "repository_url": "https://github.com/example/project.git",
+                "base_commit": "abc123",
+                "human_approval_secret": "client-controlled-key-value-that-must-not-be-trusted",
+            }
+        )
+
+
 def test_parse_task_request_accepts_nested_task_payload():
     task = parse_task_request(
         {

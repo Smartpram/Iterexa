@@ -1,5 +1,13 @@
+import base64
+import json
+
+import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
 from iterexa.data.result import ResultBundle
 import iterexa.serving.service as service_module
+from iterexa.security import create_human_approval
+from iterexa.security_containment import EmergencyStop
 from iterexa.serving.service import IntakeService
 from iterexa.verifier.report import VerificationReport
 
@@ -14,7 +22,7 @@ class FakeSandbox:
         return {"status": "ok"}
 
     def snapshot(self, sandbox_id: str) -> dict:
-        return {"unified_diff": "diff --git a/src/a.py b/src/a.py\n"}
+        return {"status": "ok", "exit_code": 0, "untracked_status": "clean", "unified_diff": "diff --git a/src/a.py b/src/a.py\n"}
 
     def destroy(self, sandbox_id: str) -> None:
         return None
@@ -50,6 +58,7 @@ def test_intake_service_returns_typed_bundle(tmp_path):
     assert isinstance(response, ResultBundle)
     assert response.status == "accepted"
     assert response.verification.accepted is True
+    assert response.approval_decisions == ()
     assert isinstance(response.metrics, dict)
     assert response.metrics["steps"] >= 1
     assert isinstance(response.gates, dict)
@@ -176,3 +185,54 @@ def test_intake_service_retries_transient_outcome(tmp_path, monkeypatch):
 
     assert response.status == "accepted"
     assert calls["count"] == 2
+
+
+@pytest.mark.parametrize("stop_active", [False, True])
+def test_resume_respects_configured_emergency_stop(tmp_path, monkeypatch, stop_active):
+    source = tmp_path / "src" / "parser.py"
+    source.parent.mkdir()
+    source.write_text("x = 1\n", encoding="utf-8")
+    action = {
+        "tool": "repo.apply_patch",
+        "arguments": {"path": "src/parser.py", "old_text": "x = 1\n", "new_text": "x = 2\n"},
+    }
+    payload = {
+        "task_id": "task-service-resume-stop",
+        "issue_text": "Change parser",
+        "repository_url": "https://github.com/example/project.git",
+        "base_commit": "abc123",
+        "require_human_approval_actions": ["repo.apply_patch"],
+        "max_steps": 3,
+    }
+    actions = iter([action, {"tool": "task.finish", "arguments": {}}])
+    stop = EmergencyStop()
+    service = IntakeService(
+        model_generate=lambda _: next(actions),
+        verify=lambda: VerificationReport(accepted=True, patch_valid=True),
+        repository_root=str(tmp_path),
+        trajectory_root=str(tmp_path / "traces"),
+        emergency_stop=stop,
+    )
+    monkeypatch.delenv("ITEREXA_APPROVAL_REPLAY_STORE", raising=False)
+    assert service.submit({"task": payload}).status == "paused_for_approval"
+    assert source.read_text(encoding="utf-8") == "x = 1\n"
+
+    private_key = Ed25519PrivateKey.generate()
+    monkeypatch.setenv(
+        "ITEREXA_APPROVAL_PUBLIC_KEYS",
+        json.dumps({"security-reviewer": base64.b64encode(private_key.public_key().public_bytes_raw()).decode("ascii")}),
+    )
+    payload["human_approval"] = create_human_approval(
+        action, task_id=payload["task_id"], reviewer="security-reviewer", private_key=private_key
+    )
+    if stop_active:
+        stop.activate("operator stop")
+
+    result = service.resume({"task": payload})
+
+    assert result.status == ("contained" if stop_active else "accepted")
+    assert source.read_text(encoding="utf-8") == ("x = 1\n" if stop_active else "x = 2\n")
+    trajectory = json.loads((tmp_path / "traces" / f"{payload['task_id']}.json").read_text(encoding="utf-8"))
+    if stop_active:
+        assert any(event["type"] == "containment_activated" and event["reason"] == "operator stop" for event in trajectory["events"])
+        assert not any(event["type"] in {"action_generated", "observation"} for event in trajectory["events"])

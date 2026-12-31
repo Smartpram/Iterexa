@@ -61,7 +61,7 @@ class TaskOrchestrator:
             result = dict(result)
             result["attempt"] = attempts
 
-            if result.get("status") in {"accepted", "paused_for_approval"}:
+            if result.get("status") in {"accepted", "paused_for_approval", "contained"}:
                 self._emit(
                     {
                         "type": "orchestration_finished",
